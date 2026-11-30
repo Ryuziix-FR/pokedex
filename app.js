@@ -19,10 +19,10 @@
   const BALL = '<svg class="vide-ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#a3c0b2" stroke-width="6"/><path d="M8 50h28M64 50h28" stroke="#a3c0b2" stroke-width="6"/><circle cx="50" cy="50" r="13" fill="none" stroke="#a3c0b2" stroke-width="6"/></svg>';
 
   const $ = (s) => document.querySelector(s);
-  const etat = { filtre: 'tous', gen: 0, texte: '', dresseur: null, maj: null };
+  const etat = { filtre: 'tous', gen: 0, texte: '', dresseur: null, maj: null, jour: null };
   let especes = [];            // [{ id, nom, types, leg, cle }]
-  let dresseurs = [];          // [{ l, n, c: [[n°, chromatique, date]] }]
-  let parEspece = new Map();   // n° -> { captures: [{ l, n, s, d }], shiny }
+  let dresseurs = [];          // [{ l, n, c: [[n°, chromatique, date, du jour?]] }]
+  let parEspece = new Map();   // n° -> { captures: [{ l, n, s, d, j }], shiny }
   let parLogin = new Map();
   let ficheId = 0;
 
@@ -36,6 +36,13 @@
     const x = new Date(d + 'T12:00:00');
     return isNaN(x) ? '' : x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
   };
+  // Le Pokémon du jour change à minuit, heure de Paris (celle du PC du live).
+  const aujourdhui = () => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(new Date()).map((x) => [x.type, x.value]));
+    return `${p.year}-${p.month}-${p.day}`;
+  };
+  const jourActuel = () => (etat.jour && etat.jour.date === aujourdhui() && especes[etat.jour.id - 1] ? etat.jour : null);
 
   function image(id, shiny, alt) {
     const img = document.createElement('img');
@@ -56,10 +63,10 @@
     parLogin = new Map();
     for (const d of dresseurs) {
       parLogin.set(d.l.toLowerCase(), d);
-      for (const [id, s, date] of d.c) {
+      for (const [id, s, date, j] of d.c) {
         let e = parEspece.get(id);
         if (!e) parEspece.set(id, (e = { captures: [], shiny: 0 }));
-        e.captures.push({ l: d.l, n: d.n, s, d: date });
+        e.captures.push({ l: d.l, n: d.n, s, d: date, j: j ? 1 : 0 });
         if (s) e.shiny += 1;
       }
     }
@@ -91,6 +98,18 @@
     if (!etat.dresseur) morceaux.push(pluriel(dresseurs.length, 'dresseur', 'dresseurs'));
     if (etat.maj) morceaux.push(depuis(etat.maj));
     $('#details').innerHTML = morceaux.join(' · ');
+    // Pendant un jour de live : le Pokémon du jour (il sort plus souvent et rapporte 3 fois plus de points)
+    const j = jourActuel();
+    const b = $('#du-jour');
+    b.hidden = !j;
+    if (j && b.dataset.id !== String(j.id)) {
+      b.dataset.id = j.id;
+      const etiquette = Object.assign(document.createElement('span'), { className: 'etiquette', textContent: 'Pokémon du jour' });
+      const nom = Object.assign(document.createElement('b'), { textContent: especes[j.id - 1].nom });
+      const plus = Object.assign(document.createElement('span'), { className: 'plus', textContent: 'points ×3 pendant le live' });
+      b.replaceChildren(image(j.id, false, ''), etiquette, nom, plus);
+      b.setAttribute('aria-label', `Pokémon du jour : ${especes[j.id - 1].nom}, points ×3 pendant le live`);
+    }
   }
 
   function depuis(t) {
@@ -107,6 +126,7 @@
     bilan(vus);
     const texte = sansAccents(etat.texte.replace(/^#/, ''));
     const nombre = /^\d+$/.test(texte) ? Number(texte) : 0;
+    const j = jourActuel();
     const frag = document.createDocumentFragment();
     let n = 0;
     for (const p of especes) {
@@ -117,7 +137,7 @@
       if (texte && !(nombre ? p.id === nombre : p.cle.includes(texte))) continue;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'carte ' + (x ? 'attrape' : 'manque');
+      b.className = 'carte ' + (x ? 'attrape' : 'manque') + (j && j.id === p.id ? ' jour' : '');
       b.dataset.id = p.id;
       b.setAttribute('aria-label', `${p.nom}, ${x ? 'attrapé' : 'pas encore attrapé'}`);
       const num = document.createElement('span');
@@ -154,6 +174,8 @@
       return `<span class="type" style="--c:${c};--t:${txt || '#fff'}">${nom}</span>`;
     });
     if (p.leg) types.push('<span class="marque-leg">Légendaire</span>');
+    const j = jourActuel();
+    if (j && j.id === id) types.push('<span class="marque-jour" title="Il sort plus souvent aujourd’hui et rapporte 3 fois plus de points">Pokémon du jour</span>');
     $('#fiche-types').innerHTML = types.join('');
     const aDesShiny = Boolean(e && e.shiny);
     $('#fiche-bascule').hidden = !aDesShiny;
@@ -174,6 +196,7 @@
         qui.addEventListener('click', () => { $('#fiche').close(); choisirDresseur(c.l); });
         li.append(qui);
         if (c.s) li.insertAdjacentHTML('beforeend', '<span class="etoile" title="Chromatique">✦</span>');
+        if (c.j) li.insertAdjacentHTML('beforeend', '<span class="jour" title="Attrapé le jour où c’était le Pokémon du jour (points ×3)">du jour</span>');
         if (i === 0) li.insertAdjacentHTML('beforeend', '<span class="premier" title="Le premier à l’avoir attrapé">1er</span>');
         const quand = document.createElement('span');
         quand.className = 'quand';
@@ -242,6 +265,7 @@
       if (!premiere && d.maj === etat.maj) { bilan(attrapes()); return; }
       dresseurs = Array.isArray(d.dresseurs) ? d.dresseurs : [];
       etat.maj = d.maj || null;
+      etat.jour = d.jour && Number(d.jour.id) ? { id: Number(d.jour.id), date: String(d.jour.date || '') } : null;
       indexer();
       if (etat.dresseur) etat.dresseur = parLogin.get(etat.dresseur.l.toLowerCase()) || null;
     } catch (err) {
@@ -286,6 +310,7 @@
     const b = ev.target.closest('.carte');
     if (b) ouvrirFiche(Number(b.dataset.id));
   });
+  $('#du-jour').addEventListener('click', () => { const j = jourActuel(); if (j) ouvrirFiche(j.id); });
   $('#fermer').addEventListener('click', () => $('#fiche').close());
   $('#fiche').addEventListener('click', (ev) => { if (ev.target === $('#fiche')) $('#fiche').close(); });
   $('#fiche-bascule').addEventListener('click', (ev) => {
