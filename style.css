@@ -72,9 +72,8 @@ h1 { margin: 2px 0 0; font: 700 clamp(28px, 6vw, 40px)/1 var(--titre); letter-sp
   margin: 6px 0 4px; padding: 12px 14px; background: var(--fond-2);
   border: 1px solid var(--trait); border-left: 4px solid var(--menthe); border-radius: 10px;
 }
-.dresseur p { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.dresseur b { font: 700 24px/1.1 var(--titre); }
-.dresseur .sur-titre { color: var(--menthe); }
+.dresseur p { margin: 0; color: var(--gris); }
+.dresseur b { color: var(--creme); font-weight: 700; }
 
 /* --- Outils -------------------------------------------------------------------------------- */
 .outils {
@@ -176,7 +175,7 @@ dialog::backdrop { background: rgba(2, 10, 8, .72); }
 }
 .captures .qui:hover { color: var(--or); text-decoration: underline; }
 .captures .quand { color: var(--gris); font-size: 14px; flex: none; }
-.captures .premier { font: 600 12px/1 var(--titre); letter-spacing: .08em; color: var(--menthe); text-transform: uppercase; flex: none; }
+.captures .premier { font: 600 14px/1 var(--titre); letter-spacing: .04em; color: var(--menthe); flex: none; }
 .captures .etoile { color: var(--or); flex: none; }
 .fiche-rien { margin: 0; color: var(--gris); }
 

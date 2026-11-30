@@ -146,7 +146,8 @@
     ficheId = id;
     const e = parEspece.get(id);
     const vusIci = attrapes().get(id);
-    $('#fiche-num').textContent = `${numero(id)} · ${genDe(id)}ᵉ génération`;
+    const g = genDe(id);
+    $('#fiche-num').textContent = `${numero(id)} · ${g === 1 ? '1re' : g + 'e'} génération`;
     $('#fiche-nom').textContent = p.nom;
     const types = p.types.map((t) => {
       const [nom, c, txt] = TYPES[t] || [t, '#555'];
@@ -173,7 +174,7 @@
         qui.addEventListener('click', () => { $('#fiche').close(); choisirDresseur(c.l); });
         li.append(qui);
         if (c.s) li.insertAdjacentHTML('beforeend', '<span class="etoile" title="Chromatique">✦</span>');
-        if (i === 0) li.insertAdjacentHTML('beforeend', '<span class="premier">1er</span>');
+        if (i === 0) li.insertAdjacentHTML('beforeend', '<span class="premier" title="Le premier à l’avoir attrapé">1er</span>');
         const quand = document.createElement('span');
         quand.className = 'quand';
         quand.textContent = dateFr(c.d);
@@ -209,11 +210,17 @@
     return parLogin.get(t) || dresseurs.find((d) => sansAccents(d.n) === t) || null;
   }
 
+  function reglerFiltre(f) {
+    etat.filtre = f;
+    document.querySelectorAll('.filtres button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filtre === f)));
+  }
+
   function choisirDresseur(login) {
     const d = login ? trouver(login) : null;
+    if (Boolean(d) !== Boolean(etat.dresseur)) reglerFiltre(d ? 'attrapes' : 'tous');   // ses captures d'abord
     etat.dresseur = d;
     $('#bandeau-dresseur').hidden = !d;
-    $('#titre').textContent = d ? 'Pokédex du dresseur' : 'Pokédex du chat';
+    $('#titre').textContent = d ? `Pokédex de ${d.n}` : 'Pokédex du chat';
     $('#nom-dresseur').textContent = d ? d.n : '';
     $('#pseudo').value = d ? d.n : '';
     $('#aide-pseudo').hidden = true;
@@ -302,8 +309,7 @@
   document.querySelector('.filtres').addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
-    etat.filtre = b.dataset.filtre;
-    document.querySelectorAll('.filtres button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    reglerFiltre(b.dataset.filtre);
     afficher();
   });
   $('#gens').addEventListener('click', (ev) => {
