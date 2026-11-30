@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokédex du Safari · Ryuziix</title>
+  <meta name="description" content="Tous les Pokémon attrapés par le chat de Ryuziix dans le Ryuziix Safari, et le Pokédex de chaque dresseur.">
+  <meta name="theme-color" content="#071d17">
+  <meta property="og:title" content="Pokédex du Safari · Ryuziix">
+  <meta property="og:description" content="Les Pokémon attrapés par le chat pendant les lives de Ryuziix.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23f4edd8'/%3E%3Cpath d='M6 50a44 44 0 0 1 88 0' fill='%23f0c96a'/%3E%3Crect x='6' y='45' width='88' height='10' fill='%23071d17'/%3E%3Ccircle cx='50' cy='50' r='15' fill='%23f4edd8' stroke='%23071d17' stroke-width='7'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="haut">
+    <div class="marque">
+      <svg class="marque-ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="var(--creme)"/><path d="M6 50a44 44 0 0 1 88 0" fill="var(--or)"/><rect x="6" y="45" width="88" height="10" fill="var(--fond)"/><circle cx="50" cy="50" r="15" fill="var(--creme)" stroke="var(--fond)" stroke-width="7"/></svg>
+      <div>
+        <p class="sur-titre">Ryuziix Safari</p>
+        <h1 id="titre">Pokédex du chat</h1>
+      </div>
+    </div>
+    <a class="lien-live" href="https://www.twitch.tv/ryuziix" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 3 3 6.4v13.1h4.5V22h2.5l2.5-2.5h3.6L21 14.6V3H4.3Zm15 10.8-2.8 2.8h-4.5L9.6 19v-2.4H5.8V4.7h13.5v9.1Zm-2.8-5.6v4.9h-1.7V8.2h1.7Zm-4.5 0v4.9h-1.7V8.2H12Z" fill="currentColor"/></svg>
+      <span>twitch.tv/ryuziix</span>
+    </a>
+  </header>
+
+  <main>
+    <section class="bilan" aria-live="polite">
+      <div class="compte"><b id="nb-especes">0</b><span>/ 1025 espèces attrapées</span></div>
+      <div class="jauge" role="presentation"><i id="jauge"></i></div>
+      <p class="details" id="details">Chargement…</p>
+    </section>
+
+    <section class="dresseur" id="bandeau-dresseur" hidden>
+      <p><span class="sur-titre">Pokédex de</span> <b id="nom-dresseur"></b></p>
+      <button type="button" class="bouton-fin" id="retour-chat">Voir tout le chat</button>
+    </section>
+
+    <section class="outils">
+      <form class="champ" id="form-dresseur" autocomplete="off">
+        <label for="pseudo">Ton Pokédex</label>
+        <div class="champ-ligne">
+          <input id="pseudo" list="liste-dresseurs" placeholder="Ton pseudo Twitch" spellcheck="false" autocapitalize="off">
+          <button type="submit" class="bouton-or">Voir</button>
+        </div>
+        <datalist id="liste-dresseurs"></datalist>
+        <p class="aide" id="aide-pseudo" hidden></p>
+      </form>
+      <div class="champ">
+        <label for="recherche">Chercher</label>
+        <input id="recherche" type="search" placeholder="Nom ou numéro" spellcheck="false" autocapitalize="off">
+      </div>
+      <div class="filtres" role="group" aria-label="Filtrer">
+        <button type="button" data-filtre="tous" aria-pressed="true">Tous</button>
+        <button type="button" data-filtre="attrapes" aria-pressed="false">Attrapés</button>
+        <button type="button" data-filtre="manquants" aria-pressed="false">À trouver</button>
+      </div>
+      <div class="gens" role="group" aria-label="Génération" id="gens"></div>
+    </section>
+
+    <section class="grille" id="grille" aria-label="Pokédex"></section>
+    <p class="vide" id="vide" hidden>Aucun Pokémon ne correspond.</p>
+  </main>
+
+  <footer class="bas">
+    <p>Les Pokémon sauvages apparaissent pendant les lives de Ryuziix : écris <code>!capture</code> dans le chat pour lancer une Poké Ball.</p>
+    <p class="mentions">Site de fan, sans but lucratif. Images : PokeAPI. Pokémon © Nintendo, Creatures, GAME FREAK, The Pokémon Company.</p>
+  </footer>
+
+  <dialog id="fiche" aria-labelledby="fiche-nom">
+    <div class="fiche">
+      <button type="button" class="fermer" id="fermer" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+      <div class="fiche-visuel"><img id="fiche-image" alt=""></div>
+      <div class="fiche-texte">
+        <p class="fiche-num" id="fiche-num"></p>
+        <h2 id="fiche-nom"></h2>
+        <div class="fiche-types" id="fiche-types"></div>
+        <div class="bascule" id="fiche-bascule" hidden>
+          <button type="button" data-shiny="0" aria-pressed="true">Normal</button>
+          <button type="button" data-shiny="1" aria-pressed="false">Chromatique</button>
+        </div>
+        <h3 id="fiche-titre-captures">Attrapé par</h3>
+        <ol class="captures" id="fiche-captures"></ol>
+        <p class="fiche-rien" id="fiche-rien" hidden></p>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
