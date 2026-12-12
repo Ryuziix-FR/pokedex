@@ -21,7 +21,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2026-12-12">
+  <link rel="preconnect" href="https://pokeapi.co" crossorigin>
+  <link rel="stylesheet" href="style.css?v=2026-12-13">
 </head>
 <body>
   <header class="coque">
@@ -49,6 +50,19 @@
     <!-- La carte du dresseur choisi (lien de !pokedex) : tout en haut -->
     <section class="cadre carte-dresseur" id="carte" hidden aria-labelledby="carte-nom"></section>
 
+    <!-- Ce qui est nouveau depuis la dernière visite (gardé dans ce navigateur seulement) -->
+    <section class="cadre visite" id="visite" hidden aria-labelledby="visite-titre">
+      <h2 class="etiquette" id="visite-titre">Depuis ta dernière visite</h2>
+      <p class="visite-texte" id="visite-texte"></p>
+      <div class="visite-ligne">
+        <ul class="visite-sprites" id="visite-sprites"></ul>
+        <button type="button" class="bouton petit" id="visite-voir"><span>Voir les nouveaux</span></button>
+      </div>
+      <button type="button" class="visite-fermer" id="visite-fermer" aria-label="Masquer jusqu'à la prochaine visite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      </button>
+    </section>
+
     <section class="nouvelles" aria-label="Les nouvelles du Safari">
       <div class="cadre compteur">
         <h2 class="etiquette">Pokédex du chat</h2>
@@ -62,6 +76,7 @@
         <div class="barre barre-bleue"><i id="pot-jauge"></i></div>
         <p class="details" id="pot-texte">Pleine, elle fait venir un légendaire en live.</p>
       </div>
+      <button type="button" class="cadre defi" id="defi" hidden></button>
       <button type="button" class="cadre du-jour" id="du-jour" hidden></button>
       <div class="cadre biomes" id="biomes" hidden>
         <h2 class="etiquette">Biome du Safari</h2>
@@ -127,6 +142,7 @@
           <button type="button" data-filtre="attrapes" aria-pressed="false" id="filtre-attrapes">Attrapés</button>
           <button type="button" data-filtre="manquants" aria-pressed="false" id="filtre-manquants">À trouver</button>
           <button type="button" data-filtre="autres" aria-pressed="false" id="filtre-autres" hidden>Attrapés par d'autres</button>
+          <button type="button" data-filtre="nouveaux" aria-pressed="false" id="filtre-nouveaux" hidden>Nouveaux</button>
         </div>
         <div class="gens" role="group" aria-label="Génération" id="gens"></div>
         <p class="resultat" id="resultat" aria-live="polite"></p>
@@ -149,7 +165,7 @@
 
   <footer class="bas">
     <p>Les Pokémon sauvages apparaissent pendant les lives de Ryuziix : écris <code>!capture</code> dans le chat pour lancer une Poké Ball, et <code>!pokedex</code> pour le lien de ta carte.</p>
-    <p class="mentions">Site de fan, sans but lucratif. Images et cris : PokeAPI. Police : Outfit (Google Fonts, SIL Open Font License). Pokémon © Nintendo, Creatures, GAME FREAK, The Pokémon Company.</p>
+    <p class="mentions">Site de fan, sans but lucratif. Images, cris et évolutions : PokeAPI. Police : Outfit (Google Fonts, SIL Open Font License). Pokémon © Nintendo, Creatures, GAME FREAK, The Pokémon Company.</p>
   </footer>
 
   <dialog id="fiche" aria-labelledby="fiche-nom">
@@ -183,12 +199,38 @@
           </button>
         </div>
       </div>
+      <section class="fiche-bloc" aria-labelledby="fiche-titre-ou">
+        <h3 id="fiche-titre-ou">Où le trouver</h3>
+        <ul class="ou-biomes" id="ou-biomes"></ul>
+        <ul class="ou-lignes" id="ou-lignes"></ul>
+      </section>
+      <section class="fiche-bloc" id="fiche-evo" aria-labelledby="fiche-titre-evo" hidden>
+        <h3 id="fiche-titre-evo">Évolutions</h3>
+        <div class="evos" id="evos"></div>
+      </section>
       <h3 id="fiche-titre-captures">Attrapé par</h3>
       <ol class="captures" id="fiche-captures"></ol>
       <p class="fiche-rien" id="fiche-rien" hidden></p>
     </div>
   </dialog>
 
-  <script src="app.js?v=2026-12-12"></script>
+  <!-- La carte de dresseur en image (dessinée dans le navigateur, rien n'est envoyé) -->
+  <dialog id="partage" aria-labelledby="partage-titre">
+    <div class="partage">
+      <button type="button" class="fermer" id="partage-fermer" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
+      <h2 id="partage-titre">La carte en image</h2>
+      <p class="aide" id="partage-aide">Pour Discord ou X : partage-la, copie-la ou télécharge-la, puis ajoute-la à ton message.</p>
+      <div class="partage-image"><img id="partage-image" alt=""><p id="partage-attente">Préparation de l’image…</p></div>
+      <div class="partage-actions">
+        <button type="button" class="bouton" id="partage-partager" hidden><span>Partager</span></button>
+        <button type="button" class="bouton" id="partage-copier" hidden><span>Copier l’image</span></button>
+        <a class="bouton clair" id="partage-telecharger" download="carte.png" hidden><span>Télécharger</span></a>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js?v=2026-12-13"></script>
 </body>
 </html>

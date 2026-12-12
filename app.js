@@ -3,7 +3,11 @@
  * dresseur (et sa couleur du chat), la cagnotte, les biomes et les dernières rencontres, écrit par le PC du Safari
  * (outils/publier_pokedex.py) pendant les lives.
  * Adresses : ?d=<pseudo> la carte d'un dresseur, ?p=<n°> la fiche d'un Pokémon, #classement le classement.
- * Images et cris : PokeAPI (rien n'est copié ici). */
+ * Images et cris : PokeAPI (rien n'est copié ici).
+ * (12/12 au soir, « Tout ») : dans la fiche, où le trouver au Safari et ses évolutions (lues chez PokeAPI par le
+ * navigateur du visiteur, à l'ouverture de la fiche) ; la carte de dresseur en image à partager (dessinée dans le
+ * navigateur) ; ce qui est nouveau depuis ta dernière visite (gardé dans ce navigateur seulement, rien n'est
+ * envoyé) ; le défi du chat de la semaine (pokedex.json : defi). */
 (() => {
   'use strict';
 
@@ -57,11 +61,31 @@
   ];
   const AIDE = 'Ou tape <code>!pokedex</code> dans le chat pendant un live : tu reçois le lien de ta carte.';
   const DU_JOUR = 1, PREMIER = 2;   // la 4e case d'une capture
+  // (12/12 au soir) Les évolutions viennent de PokeAPI ; le nom français des objets et des capacités aussi, sauf les
+  // pierres, écrites ici (ce sont les plus courantes).
+  const POKEAPI = 'https://pokeapi.co/api/v2/';
+  const PIERRES = {
+    'fire-stone': 'Pierre Feu', 'water-stone': 'Pierre Eau', 'thunder-stone': 'Pierre Foudre', 'leaf-stone': 'Pierre Plante',
+    'moon-stone': 'Pierre Lune', 'sun-stone': 'Pierre Soleil', 'shiny-stone': 'Pierre Éclat', 'dusk-stone': 'Pierre Nuit',
+    'dawn-stone': 'Pierre Aube', 'ice-stone': 'Pierre Glace'
+  };
+  const AUTRES_EVO = {
+    shed: 'avec une place libre dans l’équipe', spin: 'en tournant sur soi-même', 'tower-of-darkness': 'Tour des Ténèbres',
+    'tower-of-waters': 'Tour de l’Eau', 'three-critical-hits': '3 coups critiques en un combat', 'take-damage': 'après avoir perdu des PV',
+    'agile-style-move': 'en style Rapide', 'strong-style-move': 'en style Puissant', 'recoil-damage': 'après des dégâts de recul'
+  };
+  const FLECHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // Les badges dessinés sur la carte en image (mêmes formes que dans la page)
+  const FORME_ETOILE = 'M12 1.5l2.6 7.1 7.4.4-5.8 4.6 2 7.3L12 16.8 5.8 20.9l2-7.3L2 9l7.4-.4z';
+  const FORME_COURONNE = 'M3 18.5h18l1.2-11.3-5.7 4.6L12 4.2l-4.5 7.6-5.7-4.6z';
+  const CLE_VISITE = 'pokedex-visite';
 
   const $ = (s) => document.querySelector(s);
   const etat = {
     vue: 'pokedex', filtre: 'tous', gen: 0, type: '', special: '', tri: 'num', texte: '', dresseur: null,
-    maj: null, jour: null, pot: null, biomes: null, dernieres: []
+    maj: null, jour: null, pot: null, biomes: null, dernieres: [], defi: null,
+    nouveaux: new Set(),   // espèces attrapées par le chat depuis ta dernière visite
+    visite: null           // { t: quand, premiere, captures: combien depuis }
   };
   let especes = [];            // [{ id, nom, types, leg, rare, cle }]
   let dresseurs = [];          // [{ l, n, k, c: [[n°, chromatique, jour, drapeaux?]], s: ses chiffres, rang }]
@@ -76,7 +100,8 @@
   const genDe = (id) => GENS.findIndex(([a, b]) => id >= a && id <= b) + 1;
   const art = (id, shiny) => `${SPRITES}other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`;
   const petit = (id, shiny) => `${SPRITES}${shiny ? 'shiny/' : ''}${id}.png`;
-  const nf = (n) => Number(n || 0).toLocaleString('fr-FR');
+  // (12/12 au soir) l'espace fine des milliers se voyait à peine avec Outfit (« 25000 ») : espace normale insécable
+  const nf = (n) => Number(n || 0).toLocaleString('fr-FR').replace(/[  ]/g, ' ');
   const pluriel = (n, un, plusieurs) => `${nf(n)} ${n > 1 ? plusieurs : un}`;
   const listeFr = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(''));
   const echapper = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -108,6 +133,15 @@
     return 'le ' + new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
   }
   const jourActuel = () => (etat.jour && etat.jour.date === aujourdhui() && especes[etat.jour.id - 1] ? etat.jour : null);
+  // (12/12 au soir) Le défi du chat va du lundi au dimanche (heure de Paris, comme le PC du live)
+  const lundiDe = (j) => {
+    const x = new Date(j + 'T12:00:00Z');
+    x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7));
+    return x.toISOString().slice(0, 10);
+  };
+  const defiEnCours = () => (etat.defi && etat.defi.semaine === lundiDe(aujourdhui()) ? etat.defi : null);
+  const lireStock = (local, cle) => { try { return JSON.parse((local ? localStorage : sessionStorage).getItem(cle)); } catch (e) { return null; } };
+  const ecrireStock = (local, cle, v) => { try { (local ? localStorage : sessionStorage).setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée */ } };
 
   // La couleur du chat Twitch d'un dresseur, foncée si elle se lit mal sur le crème
   function lisible(hex) {
@@ -261,6 +295,24 @@
       $('#pot-texte').textContent = m >= o ? 'Pleine : le légendaire peut venir en live !' : `Encore ${nf(o - m)} points de chaîne avant le légendaire.`;
     }
 
+    // (12/12 au soir) Le défi du chat de la semaine : touché, il montre les Pokémon de son type
+    const df = defiEnCours();
+    const boite = $('#defi');
+    boite.hidden = !df;
+    if (df) {
+      const [nomT, c] = TYPES[df.type];
+      const fait = df.fait || df.compte >= df.objectif;
+      boite.classList.toggle('fait', fait);
+      boite.title = `Voir les Pokémon ${nomT}`;
+      boite.innerHTML = `<h2 class="etiquette">Défi de la semaine</h2>
+        <p class="grand"><b>${nf(Math.min(df.compte, df.objectif))}</b><span> / ${nf(df.objectif)} Pokémon</span><span class="type" style="--c:${c}">${echapper(nomT)}</span></p>
+        <div class="barre"><i style="width:${Math.min(100, (100 * df.compte) / df.objectif).toFixed(1)}%"></i></div>
+        <p class="details">${fait
+          ? `Relevé ! <b>${nf(df.bonus)} points</b> sont allés dans la cagnotte légendaire.`
+          : `Le chat doit en attraper ${nf(df.objectif)} d’ici dimanche : <b>${nf(df.bonus)} points</b> pour la cagnotte légendaire.`}</p>`;
+      boite.setAttribute('aria-label', `Défi de la semaine : ${nf(Math.min(df.compte, df.objectif))} sur ${nf(df.objectif)} Pokémon ${nomT}${fait ? ', relevé' : ''}. Voir les Pokémon ${nomT}.`);
+    }
+
     const j = jourActuel();
     const b = $('#du-jour');
     b.hidden = !j;
@@ -327,6 +379,66 @@
       li.append(bt);
       return li;
     }));
+    afficherVisite();
+  }
+
+  // --- Nouveau depuis ta dernière visite -----------------------------------------------------
+  // (12/12 au soir) Ce navigateur garde ce que le chat avait attrapé à ta dernière visite (rien n'est envoyé nulle part).
+  // Le point de départ reste le même tant que l'onglet est ouvert, même rechargé : pendant un live, les nouvelles
+  // espèces s'ajoutent aux autres.
+  function noterVisite() {
+    let captures = 0;
+    for (const e of parEspece.values()) captures += e.captures.length;
+    const vus = [...parEspece.keys()].sort((a, b) => a - b);
+    const ici = { t: Date.now(), n: captures, vus };
+    let depart = lireStock(false, CLE_VISITE);
+    if (!depart || !Array.isArray(depart.vus)) {
+      const avant = lireStock(true, CLE_VISITE);
+      depart = avant && Array.isArray(avant.vus) ? avant : { t: ici.t, n: captures, vus, premiere: true };
+      ecrireStock(false, CLE_VISITE, depart);
+    }
+    ecrireStock(true, CLE_VISITE, ici);
+    const deja = new Set(depart.vus.map(Number));
+    etat.nouveaux = new Set(vus.filter((id) => !deja.has(id)));
+    etat.visite = { t: Number(depart.t) || 0, premiere: Boolean(depart.premiere), captures: Math.max(0, captures - (Number(depart.n) || 0)) };
+  }
+
+  function afficherVisite() {
+    const v = etat.visite;
+    const n = etat.nouveaux.size;
+    const filtre = $('#filtre-nouveaux');
+    filtre.hidden = !n;
+    filtre.textContent = n ? `Nouveaux (${nf(n)})` : 'Nouveaux';
+    if (!n && etat.filtre === 'nouveaux') reglerFiltre(etat.dresseur ? 'attrapes' : 'tous');
+    const box = $('#visite');
+    box.hidden = !v || lireStock(false, 'pokedex-visite-masque') === 1 || (!n && (v.premiere || !v.captures));
+    if (box.hidden) return;
+    const titre = $('#visite-titre');
+    titre.textContent = v.premiere ? 'Depuis ton arrivée' : 'Depuis ta dernière visite';
+    titre.append(morceau('visite-quand', depuisQuand(v.t)));
+    const nouvellesEspeces = n > 1 ? `${nf(n)} nouvelles espèces` : 'Une nouvelle espèce';
+    $('#visite-texte').innerHTML = n
+      ? `<b>${nouvellesEspeces}</b> pour le chat${v.captures > n ? `, sur ${pluriel(v.captures, 'capture', 'captures')}` : ''}.`
+      : `${pluriel(v.captures, 'capture', 'captures')}, mais pas de nouvelle espèce pour le chat.`;
+    $('#visite-voir').hidden = !n;
+    const ids = [...etat.nouveaux].sort((a, b) => (parEspece.get(b).derniere || '').localeCompare(parEspece.get(a).derniere || '') || a - b);
+    const montres = ids.slice(0, 12);
+    const items = montres.map((id) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'visite-case';
+      b.dataset.id = id;
+      b.title = especes[id - 1].nom;
+      b.setAttribute('aria-label', `${especes[id - 1].nom} : voir sa fiche`);
+      const img = image(id, false, '', true);
+      img.classList.add('sprite');
+      b.append(img);
+      li.append(b);
+      return li;
+    });
+    if (ids.length > montres.length) items.push(Object.assign(document.createElement('li'), { className: 'visite-plus', textContent: `+${nf(ids.length - montres.length)}` }));
+    $('#visite-sprites').replaceChildren(...items);
   }
 
   // --- La grille ----------------------------------------------------------------------------
@@ -335,12 +447,14 @@
     b.type = 'button';
     b.className = 'case ' + (x ? 'attrape' : 'manque') + (j && j.id === p.id ? ' jour' : '');
     b.dataset.id = p.id;
-    b.setAttribute('aria-label', `${p.nom}, ${x ? (x.fois > 1 ? `attrapé ${x.fois} fois` : 'attrapé') : 'pas encore attrapé'}${x && x.shiny ? ', chromatique' : ''}`);
+    const neuf = Boolean(x) && etat.nouveaux.has(p.id);   // (12/12 au soir) attrapé par le chat depuis ta dernière visite
+    b.setAttribute('aria-label', `${p.nom}, ${x ? (x.fois > 1 ? `attrapé ${x.fois} fois` : 'attrapé') : 'pas encore attrapé'}${x && x.shiny ? ', chromatique' : ''}${neuf ? ', nouveau depuis ta dernière visite' : ''}`);
     const img = image(p.id, false, '', !x);
     img.classList.add('sprite');
     b.append(morceau('num', numero(p.id)), img, morceau('nom', p.nom));
     if (x) b.insertAdjacentHTML('beforeend', `<span class="pris">${x.fois > 1 ? '×' + x.fois : ''}${BALL}</span>`);
     if (x && x.shiny) b.insertAdjacentHTML('beforeend', ETOILE);
+    if (neuf) b.append(morceau('neuf', 'Nouveau'));
     return b;
   }
 
@@ -354,6 +468,7 @@
       if (etat.filtre === 'attrapes' && !x) return false;
       if (etat.filtre === 'manquants' && x) return false;
       if (etat.filtre === 'autres' && (x || !parEspece.has(p.id))) return false;
+      if (etat.filtre === 'nouveaux' && !etat.nouveaux.has(p.id)) return false;
       if (etat.gen && genDe(p.id) !== etat.gen) return false;
       if (etat.type && !p.types.includes(etat.type)) return false;
       if (etat.special === 'leg' && !p.leg) return false;
@@ -400,7 +515,8 @@
           <p class="carte-info"><b>${rang}</b> du classement sur ${nf(dresseurs.length)}${s.depuis ? ` · dresseur depuis le ${dateFr(s.depuis)}` : ''}</p>
         </div>
         <div class="carte-actions">
-          <button type="button" class="bouton petit" data-action="copier"><span>Copier le lien</span></button>
+          <button type="button" class="bouton petit" data-action="image"><span>Partager en image</span></button>
+          <button type="button" class="bouton petit clair" data-action="copier"><span>Copier le lien</span></button>
           <button type="button" class="bouton petit clair" data-action="chat"><span>Tout le chat</span></button>
         </div>
       </div>
@@ -425,6 +541,254 @@
       box.title = p ? `Voir la fiche de ${p.nom}` : '';
       box.style.cursor = 'pointer';
       box.addEventListener('click', () => ouvrirFiche(prise[0]));
+    }
+  }
+
+  // --- La carte de dresseur en image ---------------------------------------------------------
+  // (12/12 au soir) Dessinée dans le navigateur (1200 × 675, le format des images de Discord et de X) : rien n'est
+  // envoyé, l'image ne part que si le visiteur la partage lui-même.
+  function chargerImage(url) {
+    return new Promise((ok) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';   // PokeAPI (GitHub) le permet : l'image reste exportable
+      img.onload = () => ok(img);
+      img.onerror = () => ok(null);
+      img.src = url;
+    });
+  }
+  function rectangle(g, x, y, l, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + l, y, x + l, y + h, r);
+    g.arcTo(x + l, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + l, y, r);
+    g.closePath();
+  }
+  const police = (graisse, taille) => `${graisse} ${taille}px Outfit, "Segoe UI", system-ui, sans-serif`;
+  // Écrit un texte sans dépasser `max` pixels : la taille baisse jusqu'à `mini`, puis le texte est coupé
+  function ecrireDans(g, texte, x, y, max, graisse, taille, mini = taille) {
+    let t = taille;
+    g.font = police(graisse, t);
+    while (t > mini && g.measureText(texte).width > max) { t -= 2; g.font = police(graisse, t); }
+    let s = texte;
+    while (s.length > 1 && g.measureText(s).width > max) s = s.slice(0, -1);
+    g.fillText(s === texte ? s : s.slice(0, -1).trimEnd() + '…', x, y);
+  }
+  function lettres(g, texte, x, y, espace) {   // petites capitales espacées (les étiquettes du site)
+    for (const c of texte) { g.fillText(c, x, y); x += g.measureText(c).width + espace; }
+    return x;
+  }
+
+  async function dessinerCarte(d) {
+    const L = 1200, H = 675;
+    const cv = document.createElement('canvas');
+    cv.width = L;
+    cv.height = H;
+    const g = cv.getContext('2d');
+    try { await Promise.all([600, 700, 800].map((w) => document.fonts.load(police(w, 40)))); } catch (e) { /* police du système */ }
+    const s = d.s;
+    const prise = s.prise;
+    let img = prise ? await chargerImage(art(prise[0], Boolean(prise[1]))) : null;
+    let pixel = false;
+    if (prise && !img) { img = await chargerImage(petit(prise[0], Boolean(prise[1]))); pixel = Boolean(img); }
+
+    // La coque rouge et la lentille du Pokédex
+    const fond = g.createLinearGradient(0, 0, 0, H);
+    fond.addColorStop(0, '#d23a22');
+    fond.addColorStop(1, '#ad2a18');
+    g.fillStyle = fond;
+    g.fillRect(0, 0, L, H);
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(70, 56, 31, 0, 7); g.fill();
+    const verre = g.createRadialGradient(62, 48, 3, 70, 56, 25);
+    verre.addColorStop(0, '#c4e8ff');
+    verre.addColorStop(0.45, '#3f9de9');
+    verre.addColorStop(1, '#1b5aa6');
+    g.fillStyle = verre;
+    g.beginPath(); g.arc(70, 56, 24, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.75)';
+    g.beginPath(); g.arc(62, 47, 6.5, 0, 7); g.fill();
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = '#ffd5c8';
+    g.font = police(700, 15);
+    lettres(g, 'RYUZIIX SAFARI', 120, 45, 2);
+    g.fillStyle = '#fff';
+    g.font = police(800, 32);
+    g.fillText('Pokédex du chat', 120, 82);
+    g.textAlign = 'right';
+    g.font = police(700, 20);
+    g.fillText('twitch.tv/ryuziix', L - 44, 68);
+    g.textAlign = 'left';
+
+    // L'écran crème
+    rectangle(g, 28, 108, L - 56, H - 136, 26);
+    g.fillStyle = '#fffdf8';
+    g.fill();
+
+    // À gauche : qui, son rang, ses chiffres, ses badges
+    const k = d.k || '#3f1a10';
+    g.fillStyle = '#c8331d';
+    g.beginPath(); g.arc(69, 156, 5, 0, 7); g.fill();
+    g.font = police(800, 15);
+    lettres(g, 'CARTE DE DRESSEUR', 84, 161, 1.6);
+    g.fillStyle = k;
+    ecrireDans(g, d.n, 62, 228, 640, 800, 66, 40);
+    const rang = d.rang === 1 ? '1er' : d.rang + 'e';
+    g.fillStyle = '#8a6a55';
+    ecrireDans(g, `${rang} du classement sur ${nf(dresseurs.length)}${s.depuis ? ` · dresseur depuis le ${dateFr(s.depuis)}` : ''}`, 64, 266, 640, 600, 21, 16);
+    const boites = [
+      [64, 252, nf(s.especes), `espèce${s.especes > 1 ? 's' : ''} sur 1 025`, s.especes / TOTAL],
+      [332, 178, nf(s.shiny), `chromatique${s.shiny > 1 ? 's' : ''}`, -1],
+      [526, 178, nf(s.premier), 'fois le 1er du chat', -1]
+    ];
+    for (const [x, l, nombre, legende, part] of boites) {
+      rectangle(g, x, 294, l, 132, 18);
+      g.fillStyle = '#fff';
+      g.fill();
+      g.strokeStyle = '#efe1c9';
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillStyle = '#3f1a10';
+      ecrireDans(g, nombre, x + 20, 360, l - 40, 800, 54, 36);
+      g.fillStyle = '#8a6a55';
+      ecrireDans(g, legende, x + 20, 392, l - 36, 600, 18, 14);
+      if (part >= 0) {
+        rectangle(g, x + 20, 404, l - 40, 10, 5);
+        g.fillStyle = '#eadcc2';
+        g.fill();
+        if (part > 0) {
+          rectangle(g, x + 20, 404, Math.max(10, (l - 40) * Math.min(1, part)), 10, 5);
+          g.fillStyle = '#4db848';
+          g.fill();
+        }
+      }
+    }
+    const gagnes = BADGES.filter((b) => b.ok(s)).length;
+    g.fillStyle = '#8a6a55';
+    g.font = police(800, 15);
+    lettres(g, `BADGES · ${gagnes} / ${BADGES.length}`, 64, 470, 1.6);
+    BADGES.forEach((b, i) => {
+      const ok = b.ok(s);
+      const x = 89 + i * 62, y = 518;
+      g.fillStyle = ok ? b.c : '#efe6d6';
+      g.beginPath(); g.arc(x, y, 24, 0, 7); g.fill();
+      g.strokeStyle = ok ? 'rgba(43,26,16,.28)' : '#e2d3b8';
+      g.lineWidth = 2;
+      g.stroke();
+      if (b.svg) {
+        g.save();
+        g.translate(x - 13.2, y - 13.2);
+        g.scale(1.1, 1.1);
+        const forme = new Path2D(b.svg === COURONNE ? FORME_COURONNE : FORME_ETOILE);
+        g.fillStyle = ok ? '#fff' : '#d8c8ad';
+        g.fill(forme);
+        if (ok) { g.strokeStyle = '#2b1a10'; g.lineWidth = 1.5; g.lineJoin = 'round'; g.stroke(forme); }
+        g.restore();
+      } else {
+        g.textAlign = 'center';
+        g.font = police(800, b.txt.length > 2 ? 15 : 18);
+        g.fillStyle = ok ? '#fff' : '#cdbb9d';
+        if (ok) { g.shadowColor = 'rgba(43,26,16,.45)'; g.shadowBlur = 2; g.shadowOffsetY = 1; }
+        g.fillText(b.txt, x, y + 6);
+        g.shadowColor = 'transparent';
+        g.textAlign = 'left';
+      }
+    });
+
+    // À droite : sa plus belle prise, dans le décor du biome de son type
+    const sx = 732, sy = 132, sl = 388, sh = 456;
+    g.save();
+    rectangle(g, sx, sy, sl, sh, 22);
+    g.clip();
+    const p = prise ? especes[prise[0] - 1] : null;
+    const lieu = BIOMES[(p && LIEU_DU_TYPE[p.types[0]]) || 'meadow'];
+    g.fillStyle = lieu[1];
+    g.fillRect(sx, sy, sl, sh);
+    g.fillStyle = lieu[2];
+    g.fillRect(sx, sy + sh * 0.62, sl, sh * 0.38);
+    const cx = sx + sl / 2;
+    g.fillStyle = lieu[4];
+    g.beginPath(); g.ellipse(cx, 546, 150, 36, 0, 0, 7); g.fill();
+    g.fillStyle = lieu[3];
+    g.beginPath(); g.ellipse(cx, 538, 150, 32, 0, 0, 7); g.fill();
+    if (img) {
+      const t = 300;
+      g.imageSmoothingEnabled = !pixel;
+      g.shadowColor = 'rgba(0,0,0,.16)';
+      g.shadowBlur = 10;
+      g.shadowOffsetY = 8;
+      g.drawImage(img, cx - t / 2, 548 - t, t, t);
+      g.shadowColor = 'transparent';
+      g.imageSmoothingEnabled = true;
+    }
+    g.restore();
+    if (p) {
+      const r = raison(prise);
+      g.fillStyle = '#8a6a55';
+      g.font = police(800, 14);
+      lettres(g, r ? 'PLUS BELLE PRISE' : 'DERNIÈRE PRISE', sx + 24, sy + 36, 1.6);
+      g.fillStyle = '#3f1a10';
+      ecrireDans(g, p.nom, sx + 22, sy + 74, sl - 44, 800, 32, 22);
+      if (r) {
+        const couleur = { Chromatique: '#d4429c', Légendaire: '#b07a0a', 'Rare au Safari': '#2f86dc', 'Pokémon du jour': '#b55a00' }[r] || '#8a6a55';
+        g.font = police(800, 14);
+        const lr = g.measureText(r).width + 24;
+        rectangle(g, sx + 22, sy + 88, lr, 28, 14);
+        g.fillStyle = couleur;
+        g.fill();
+        g.fillStyle = '#fff';
+        g.fillText(r, sx + 34, sy + 107);
+      }
+    }
+
+    // En bas : l'adresse du site et comment jouer
+    g.fillStyle = '#c8331d';
+    g.font = police(700, 19);
+    g.fillText('ryuziix-fr.github.io/pokedex', 64, 618);
+    g.fillStyle = '#8a6a55';
+    g.font = police(600, 19);
+    g.textAlign = 'right';
+    g.fillText('!capture pendant les lives', sx + sl, 618);
+    g.textAlign = 'left';
+    return cv;
+  }
+
+  let partageUrl = '';
+  let partageFichier = null;
+  async function partagerCarte() {
+    const d = etat.dresseur;
+    if (!d) return;
+    const dlg = $('#partage');
+    const attente = $('#partage-attente');
+    $('#partage-image').hidden = true;
+    attente.hidden = false;
+    attente.textContent = 'Préparation de l’image…';
+    ['#partage-partager', '#partage-copier', '#partage-telecharger'].forEach((x) => { $(x).hidden = true; });
+    if (!dlg.open) dlg.showModal();
+    try {
+      const cv = await dessinerCarte(d);
+      const blob = await new Promise((ok, non) => cv.toBlob((b) => (b ? ok(b) : non(new Error('image'))), 'image/png'));
+      if (etat.dresseur !== d || !dlg.open) return;
+      if (partageUrl) URL.revokeObjectURL(partageUrl);
+      partageUrl = URL.createObjectURL(blob);
+      const nom = `carte-${d.l.toLowerCase().replace(/[^a-z0-9_]/g, '') || 'dresseur'}.png`;
+      partageFichier = new File([blob], nom, { type: 'image/png' });
+      const img = $('#partage-image');
+      img.src = partageUrl;
+      img.alt = `Carte de dresseur de ${d.n}`;
+      img.hidden = false;
+      attente.hidden = true;
+      const a = $('#partage-telecharger');
+      a.href = partageUrl;
+      a.download = nom;
+      a.hidden = false;
+      let peutPartager = false;
+      try { peutPartager = Boolean(navigator.canShare && navigator.canShare({ files: [partageFichier] })); } catch (e) { /* non */ }
+      $('#partage-partager').hidden = !peutPartager;
+      $('#partage-copier').hidden = !(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+    } catch (e) {
+      attente.textContent = 'L’image n’a pas pu être préparée. Réessaie dans un instant.';
     }
   }
 
@@ -484,10 +848,11 @@
       return `<span class="type" style="--c:${c}">${echapper(nom)}</span>`;
     });
     if (p.leg) marques.push('<span class="marque" style="--c:#c98f12">Légendaire</span>');
-    if (p.rare) marques.push('<span class="marque" style="--c:#2f86dc" title="Starter, pseudo-légendaire ou vedette : plus rare à croiser">Rare au Safari</span>');
+    if (p.rare) marques.push('<span class="marque" style="--c:#2f86dc" title="Starter, pseudo-légendaire ou vedette : il peut sortir en rencontre rare">Rare au Safari</span>');
     const j = jourActuel();
     if (j && j.id === id) marques.push('<span class="marque" style="--c:#b55a00" title="Il sort plus souvent aujourd’hui et rapporte 3 fois plus de points">Pokémon du jour</span>');
     $('#fiche-types').innerHTML = marques.join('');
+    ouLeTrouver(p, e);
     $('#fiche-bascule').hidden = !(e && e.shiny);
     $('#fiche-cri').hidden = !sonPossible;
     $('#fiche-lien-texte').textContent = 'Lien';
@@ -513,14 +878,163 @@
       rien.hidden = !etat.dresseur || Boolean(vusIci);
       rien.textContent = etat.dresseur && !vusIci ? `${etat.dresseur.n} ne l’a pas encore.` : '';
     } else {
-      rien.hidden = false;
-      rien.textContent = 'Personne ne l’a encore attrapé. Il apparaîtra peut-être pendant un live !';
+      rien.hidden = true;            // (12/12 au soir) « Où le trouver » le dit déjà
+      rien.textContent = '';
     }
     $('#fiche-titre-captures').hidden = !e;
     const d = $('#fiche');
     if (!d.open) d.showModal();
     majAdresse();
     if (avecCri && sonActif) crier(id);
+    evolutions(id);
+  }
+
+  // (12/12 au soir) Où le croiser au Safari : les biomes de ses types (comme le jeu), et ce qu'il faut savoir
+  function ouLeTrouver(p, e) {
+    const lieux = [...new Set(p.types.map((t) => LIEU_DU_TYPE[t]).filter((k) => BIOMES[k]))];
+    $('#ou-biomes').replaceChildren(...lieux.map((k) => {
+      const li = document.createElement('li');
+      li.className = 'ou-biome';
+      ['--ciel', '--sol', '--plateau', '--bord'].forEach((v, i) => li.style.setProperty(v, BIOMES[k][i + 1]));
+      const types = p.types.filter((t) => LIEU_DU_TYPE[t] === k).map((t) => TYPES[t][0]);
+      li.append(morceau('ou-nom', BIOMES[k][0]), morceau('ou-types', 'Pokémon ' + listeFr(types)));
+      return li;
+    }));
+    const ce = lieux.length > 1 ? 'ces biomes' : 'ce biome';
+    const lignes = [];
+    if (p.leg) lignes.push(['', `Légendaire : environ 1 rencontre sur 50 est légendaire dans ${ce}, et la cagnotte légendaire en fait venir un, de n’importe quel biome.`]);
+    else if (p.rare) lignes.push(['', 'Il sort en rencontre commune, peu commune ou rare : en rare, il est plus dur à attraper mais rapporte plus de points.']);
+    else lignes.push(['', 'Il sort en rencontre commune ou peu commune : les plus faciles à attraper.']);
+    const j = jourActuel();
+    if (j && j.id === p.id) lignes.push(['l-jour', 'Pokémon du jour : il sort à peu près une rencontre sur 8 dans ses biomes, et rapporte 3 fois plus de points.']);
+    const df = defiEnCours();
+    if (df && !df.fait && df.compte < df.objectif && p.types.includes(df.type)) {
+      lignes.push(['l-defi', `Il compte pour le défi de la semaine : ${nf(df.compte)} / ${nf(df.objectif)} Pokémon ${TYPES[df.type][0]}.`]);
+    }
+    if (!e) lignes.push(['l-manque', 'Personne ne l’a encore attrapé : sois le premier du chat !']);
+    $('#ou-lignes').replaceChildren(...lignes.map(([c, t]) => Object.assign(document.createElement('li'), { className: c, textContent: t })));
+  }
+
+  // --- Les évolutions -------------------------------------------------------------------------
+  // (12/12 au soir) Lues chez PokeAPI par le navigateur du visiteur, à l'ouverture de la fiche, puis gardées le temps
+  // de la visite. Si PokeAPI ne répond pas, le bloc ne s'affiche pas.
+  const idDe = (url) => { const m = /\/(\d+)\/?$/.exec(String(url || '')); return m ? Number(m[1]) : 0; };
+  const familles = new Map();   // n° -> promesse des étapes de sa famille (null si PokeAPI ne répond pas)
+  const nomsFr = new Map();     // « item/kings-rock » -> promesse du nom français
+  async function lireApi(chemin) {
+    const r = await fetch(/^https:/.test(chemin) ? chemin : POKEAPI + chemin);
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }
+  function nomApi(sorte, nom) {
+    const cle = sorte + '/' + nom;
+    if (!nomsFr.has(cle)) {
+      nomsFr.set(cle, lireApi(`${sorte}/${encodeURIComponent(nom)}/`)
+        .then((x) => ((x.names || []).find((n) => n.language && n.language.name === 'fr') || {}).name || '')
+        .catch(() => ''));
+    }
+    return nomsFr.get(cle);
+  }
+  const objetFr = async (o) => (o ? PIERRES[o.name] || (await nomApi('item', o.name)) : '');
+
+  // Comment il évolue : l'échange s'il en faut un (la façon connue de tous, même si Légendes Arceus a son Fil de
+  // Liaison), sinon la façon la plus récente (PokeAPI garde aussi celles des anciens jeux, souvent un lieu précis)
+  async function condition(details) {
+    if (!details.length) return '';
+    const sansLieu = details.filter((x) => !x.location);
+    const d = details.find((x) => x.trigger && x.trigger.name === 'trade')
+      || (sansLieu.length ? sansLieu[sansLieu.length - 1] : details[details.length - 1]);
+    const t = d.trigger ? d.trigger.name : '';
+    const m = [];
+    if (t === 'level-up' && d.min_level) m.push(`Niv. ${d.min_level}`);
+    if (t === 'use-item') m.push((await objetFr(d.item)) || 'avec un objet');
+    if (AUTRES_EVO[t]) m.push(AUTRES_EVO[t]);
+    if (d.held_item) m.push('en tenant ' + ((await objetFr(d.held_item)) || 'un objet'));
+    if (d.trade_species) { const s = especes[idDe(d.trade_species.url) - 1]; m.push('contre ' + (s ? s.nom : 'un autre Pokémon')); }
+    if (d.min_happiness) m.push('Amitié');
+    if (d.min_affection) m.push('Affection');
+    if (d.min_beauty) m.push('Beauté');
+    if (d.known_move) { const n = await nomApi('move', d.known_move.name); m.push(n ? 'avec ' + n : 'avec une capacité précise'); }
+    if (d.known_move_type && TYPES[d.known_move_type.name]) m.push('avec une capacité ' + TYPES[d.known_move_type.name][0]);
+    if (d.party_species) { const s = especes[idDe(d.party_species.url) - 1]; m.push(s ? `avec ${s.nom} dans l’équipe` : 'avec un Pokémon précis dans l’équipe'); }
+    if (d.party_type && TYPES[d.party_type.name]) m.push(`avec un Pokémon ${TYPES[d.party_type.name][0]} dans l’équipe`);
+    if (d.relative_physical_stats === 1) m.push('Attaque > Défense');
+    if (d.relative_physical_stats === 0) m.push('Attaque = Défense');
+    if (d.relative_physical_stats === -1) m.push('Attaque < Défense');
+    if (d.time_of_day === 'day') m.push('de jour');
+    if (d.time_of_day === 'night') m.push('de nuit');
+    if (d.time_of_day === 'dusk') m.push('au crépuscule');
+    if (d.gender === 1) m.push('femelle');
+    if (d.gender === 2) m.push('mâle');
+    if (d.needs_overworld_rain) m.push('sous la pluie');
+    if (d.turn_upside_down) m.push('console retournée');
+    if (d.location && !m.length) m.push('à un endroit précis');
+    const texte = t === 'trade' ? ['Échange'].concat(m).join(' ') : m.join(', ');
+    return texte ? texte.charAt(0).toUpperCase() + texte.slice(1) : 'Condition spéciale';
+  }
+
+  const pretes = new Map();     // n° -> étapes de sa famille, une fois lues
+  function familleDe(id) {
+    if (!familles.has(id)) {
+      familles.set(id, (async () => {
+        const sp = await lireApi(`pokemon-species/${id}/`);
+        const ch = await lireApi(sp.evolution_chain.url);
+        const etapes = [];
+        (function visiter(n, prof) {
+          const nid = idDe(n.species && n.species.url);
+          if (nid >= 1 && nid <= TOTAL && especes[nid - 1]) (etapes[prof] = etapes[prof] || []).push({ id: nid, details: n.evolution_details || [] });
+          for (const s of n.evolves_to || []) visiter(s, prof + 1);
+        })(ch.chain, 0);
+        const tous = etapes.flat();
+        const conds = await Promise.all(tous.map((x) => condition(x.details)));
+        tous.forEach((x, i) => { x.cond = conds[i]; });
+        for (const x of tous) pretes.set(x.id, etapes);   // toute la famille est prête d'un coup
+        pretes.set(id, etapes);
+        return etapes;
+      })().catch(() => { familles.delete(id); return null; }));
+    }
+    return familles.get(id);
+  }
+
+  async function evolutions(id) {
+    const bloc = $('#fiche-evo');
+    const zone = $('#evos');
+    let etapes = pretes.get(id);
+    if (!etapes) {
+      zone.replaceChildren(morceau('evo-attente', 'Chargement des évolutions…'));
+      bloc.hidden = false;
+      etapes = await familleDe(id);
+      if (ficheId !== id || !$('#fiche').open) return;
+    }
+    if (!etapes || !etapes.length) { bloc.hidden = true; return; }
+    bloc.hidden = false;
+    if (etapes.length < 2) { zone.replaceChildren(morceau('evo-seul', 'Ce Pokémon n’évolue pas.')); return; }
+    const vus = attrapes();
+    const qui = etat.dresseur ? ' par ' + etat.dresseur.n : ' par le chat';
+    const frag = document.createDocumentFragment();
+    etapes.forEach((liste, i) => {
+      if (i) frag.append(Object.assign(document.createElement('span'), { className: 'evo-fleche', innerHTML: FLECHE }));
+      const col = document.createElement('div');
+      col.className = 'evo-etape' + (liste.length > 2 ? ' large' : '');
+      for (const x of liste) {
+        const p = especes[x.id - 1];
+        const pris = vus.get(x.id);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'evo' + (pris ? ' attrape' : ' manque') + (x.id === id ? ' ici' : '');
+        b.dataset.id = x.id;
+        const img = image(x.id, false, '', true);
+        img.classList.add('sprite');
+        b.append(img, morceau('evo-nom', p.nom));
+        if (i && x.cond) b.append(morceau('evo-cond', x.cond));
+        if (pris) b.insertAdjacentHTML('beforeend', `<span class="pris">${BALL}</span>`);
+        b.setAttribute('aria-label', `${p.nom}${i && x.cond ? ' (' + x.cond + ')' : ''}, ${pris ? 'attrapé' : 'pas encore attrapé'}${qui}`);
+        if (x.id === id) b.setAttribute('aria-current', 'true');
+        col.append(b);
+      }
+      frag.append(col);
+    });
+    zone.replaceChildren(frag);
   }
 
   function montrerImage(id, shiny, connu) {
@@ -608,7 +1122,12 @@
       etat.pot = Array.isArray(d.pot) && Number(d.pot[1]) > 0 ? [Math.max(0, Number(d.pot[0]) || 0), Number(d.pot[1])] : null;
       etat.biomes = d.biomes && Array.isArray(d.biomes.vus) ? { vus: d.biomes.vus.map(String), dernier: String(d.biomes.dernier || '') } : null;
       etat.dernieres = Array.isArray(d.dernieres) ? d.dernieres.filter((x) => Array.isArray(x) && x.length >= 4 && Array.isArray(x[3])) : [];
+      const df = d.defi;   // (12/12 au soir) le défi du chat de la semaine
+      etat.defi = df && TYPES[df.type] && Number(df.objectif) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(df.semaine || ''))
+        ? { semaine: df.semaine, type: df.type, objectif: Number(df.objectif), compte: Math.max(0, Number(df.compte) || 0), fait: Boolean(df.fait), bonus: Math.max(0, Number(df.bonus) || 0) }
+        : null;
       indexer();
+      noterVisite();
       if (etat.dresseur) etat.dresseur = parLogin.get(etat.dresseur.l.toLowerCase()) || null;
     } catch (err) {
       if (premiere) $('#details').textContent = 'Les captures n’ont pas pu être chargées. Réessaie dans un instant.';
@@ -676,6 +1195,7 @@
   $('#carte').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-action]');
     if (!b || !etat.dresseur) return;
+    if (b.dataset.action === 'image') partagerCarte();
     if (b.dataset.action === 'chat') choisirDresseur(null);
     if (b.dataset.action === 'copier') copier(`${location.origin}${location.pathname}?d=${encodeURIComponent(etat.dresseur.l)}`, b.querySelector('span'));
   });
@@ -713,6 +1233,48 @@
     if (b) montrerVue(b.dataset.vue);
   });
   $('#son').addEventListener('click', () => reglerSon(!sonActif));
+
+  // (12/12 au soir) Évolutions, défi de la semaine, nouveautés depuis ta visite, carte en image
+  $('#evos').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.evo');
+    if (!b || Number(b.dataset.id) === ficheId) return;
+    ouvrirFiche(Number(b.dataset.id));
+    $('#fiche .fiche').scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  const allerAuxPokemon = () => {
+    montrerVue('pokedex');
+    afficher();
+    document.querySelector('.outils').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  $('#defi').addEventListener('click', () => {
+    const df = defiEnCours();
+    if (!df) return;
+    etat.type = df.type;
+    $('#type').value = df.type;
+    allerAuxPokemon();
+  });
+  $('#visite-sprites').addEventListener('click', (ev) => { const b = ev.target.closest('.visite-case'); if (b) ouvrirFiche(Number(b.dataset.id)); });
+  $('#visite-voir').addEventListener('click', () => { reglerFiltre('nouveaux'); allerAuxPokemon(); });
+  $('#visite-fermer').addEventListener('click', () => { ecrireStock(false, 'pokedex-visite-masque', 1); $('#visite').hidden = true; });
+  $('#partage-fermer').addEventListener('click', () => $('#partage').close());
+  $('#partage').addEventListener('click', (ev) => { if (ev.target === $('#partage')) $('#partage').close(); });
+  $('#partage-partager').addEventListener('click', async () => {
+    const d = etat.dresseur;
+    if (!partageFichier || !d) return;
+    try {
+      await navigator.share({ files: [partageFichier], title: `Carte de dresseur de ${d.n}`, text: `Carte de dresseur de ${d.n} · Pokédex du chat de Ryuziix` });
+    } catch (e) { /* partage annulé */ }
+  });
+  $('#partage-copier').addEventListener('click', async (ev) => {
+    const zone = ev.currentTarget.querySelector('span');
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': partageFichier })]);
+      zone.textContent = 'Image copiée !';
+    } catch (e) {
+      zone.textContent = 'Copie impossible';
+    }
+    setTimeout(() => { zone.textContent = 'Copier l’image'; }, 2000);
+  });
 
   demarrer();
 })();

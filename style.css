@@ -85,7 +85,8 @@ h1{ margin:5px 0 0; font-family:var(--titre); font-weight:800; font-size:clamp(2
 .aide{ margin:8px 0 0; font-size:14px; color:var(--doux); }
 
 /* Les nouvelles */
-.nouvelles{ display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:14px; }
+.nouvelles{ display:flex; flex-wrap:wrap; gap:14px; }
+.nouvelles > *{ flex:1 1 230px; min-width:0; }   /* (12/12 au soir) les rangées restent pleines, avec ou sans le défi */
 .du-jour{
   display:grid; grid-template-columns:auto 1fr; column-gap:12px; align-items:center; align-content:start; text-align:left;
   background:linear-gradient(180deg, #fff6d8, var(--creme)); border-color:#f3d688;
@@ -298,6 +299,89 @@ dialog::backdrop{ background:rgba(42,8,4,.55); }
 .captures .quand{ margin-left:auto; flex:none; font-size:13px; font-weight:600; color:var(--doux); }
 .fiche-rien{ margin:14px 18px 0; font-size:15px; color:var(--doux); }
 
+/* --- (12/12 au soir) Nouveau depuis ta visite, défi de la semaine, où le trouver, évolutions, carte en image -- */
+.visite{ margin-bottom:14px; padding-right:54px; background:linear-gradient(180deg, #fff, var(--creme)); border-color:#f1d27c; }
+.visite .etiquette{ color:var(--rouge); }
+.visite-quand{ font-weight:600; letter-spacing:0; text-transform:none; color:var(--doux); }
+.visite-quand::before{ content:"· "; }
+.visite-texte{ margin:0; font-size:16px; font-weight:600; line-height:1.35; color:var(--texte); }
+.visite-texte b{ font-weight:800; }
+.visite-ligne{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin-top:10px; }
+.visite-sprites{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+.visite-case{ display:grid; place-items:center; width:56px; height:56px; padding:0; border-radius:12px; border:1px solid var(--filet); background:#fff; }
+.visite-case:hover{ border-color:var(--or); }
+.visite-case .sprite{ width:52px; height:52px; object-fit:contain; }
+.visite-case .sans-image{ visibility:hidden; }
+.visite-plus{ display:grid; place-items:center; min-width:56px; height:56px; padding:0 8px; border-radius:12px; font-weight:800; color:var(--doux); background:var(--sable); }
+.visite-fermer{ position:absolute; top:10px; right:10px; width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:50%; color:var(--doux); background:transparent; }
+.visite-fermer:hover{ color:var(--texte); background:var(--sable); }
+.visite-fermer svg{ width:16px; height:16px; }
+
+.defi{ display:block; width:100%; text-align:left; background:linear-gradient(180deg, #fff, var(--creme)); }
+.defi:hover{ border-color:var(--filet-f); }
+.defi .etiquette{ color:#2f6db5; }
+.defi .grand{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 6px; }
+.defi .grand .type{ align-self:center; margin-left:2px; }
+.defi .barre i{ background:#e08a00; }
+.defi.fait{ border-color:#a8d9a0; background:linear-gradient(180deg, #f2fbf0, var(--creme)); }
+.defi.fait .etiquette{ color:#2f8a2a; }
+.defi.fait .barre i{ background:var(--vert); }
+
+.case .neuf{
+  position:absolute; bottom:-7px; left:50%; transform:translateX(-50%); padding:3px 7px; border-radius:99px; white-space:nowrap;
+  font-size:10px; font-weight:800; line-height:1; letter-spacing:.06em; text-transform:uppercase; color:#fff; background:var(--rouge);
+  box-shadow:0 1px 3px rgba(74,18,9,.3);
+}
+
+.fiche-bloc{ margin:0 14px; }
+.fiche .fiche-bloc h3{ margin:18px 4px 8px; }
+.ou-biomes{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+.ou-biome{
+  display:grid; gap:3px; min-width:150px; padding:10px 14px 13px; border-radius:12px;
+  background:linear-gradient(180deg, var(--ciel) 0 56%, var(--sol) 56% 100%); box-shadow:inset 0 -4px 0 var(--plateau);
+}
+.ou-nom{ font-size:17px; font-weight:800; line-height:1.1; }
+.ou-types{ font-size:13px; font-weight:600; line-height:1.2; color:var(--doux); }
+.ou-lignes{ list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; }
+.ou-lignes li{ padding:8px 12px; border-radius:10px; font-size:14px; line-height:1.4; background:#fff; border:1px solid var(--filet); }
+.ou-lignes .l-jour{ background:#fff6d8; border-color:#f3d688; }
+.ou-lignes .l-defi{ background:#eef5ff; border-color:#c9dcf5; }
+.ou-lignes .l-manque{ font-weight:700; background:#fff3ee; border-color:#f3cbbf; }
+
+.evos{ display:flex; align-items:center; gap:6px; padding:2px 0 4px; overflow-x:auto; scrollbar-width:thin; }
+.evo-etape{ flex:none; display:flex; flex-direction:column; gap:6px; }
+.evo-etape.large{ flex:1 1 0; min-width:210px; display:grid; grid-template-columns:repeat(auto-fill, minmax(98px, 1fr)); }
+.evo-fleche{ flex:none; display:grid; place-items:center; width:22px; color:var(--pale); }
+.evo-fleche svg{ width:20px; height:20px; }
+.evo{
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:1px; width:104px; padding:6px 5px 9px; border-radius:12px;
+  text-align:center; background:#fff; border:1px solid var(--filet);
+}
+.evo-etape.large .evo{ width:auto; }
+.evo:hover{ border-color:var(--filet-f); }
+.evo.manque{ background:transparent; border-style:dashed; border-color:var(--filet-f); }
+.evo.ici{ cursor:default; background:#fffaf0; border:2px solid var(--or); padding:5px 4px 8px; }
+.evo .sprite{ width:72px; height:72px; object-fit:contain; }
+.evo.manque .sprite{ filter:brightness(0); opacity:.14; }
+.evo .sans-image{ visibility:hidden; }
+.evo-nom{ max-width:100%; font-size:13.5px; font-weight:700; line-height:1.15; overflow-wrap:anywhere; }
+.evo.manque .evo-nom{ color:var(--doux); }
+.evo-cond{ margin-top:3px; font-size:11.5px; font-weight:600; line-height:1.2; color:var(--doux); }
+.evo .pris{ position:absolute; top:6px; right:6px; display:flex; }
+.evo .pris svg{ width:15px; height:15px; }
+.evo-attente, .evo-seul{ margin:0; font-size:14px; color:var(--doux); }
+
+.partage{
+  position:relative; width:min(780px, calc(100vw - 20px)); max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); overflow:auto;
+  padding:20px 20px 22px; border-radius:22px; background:var(--fond); box-shadow:0 24px 60px -20px rgba(30,4,2,.6);
+}
+.partage h2{ margin:2px 48px 0 0; font-size:24px; font-weight:800; line-height:1.1; }
+.partage .aide{ margin-right:40px; }
+.partage-image{ display:grid; place-items:center; margin-top:14px; aspect-ratio:1200 / 675; border-radius:14px; overflow:hidden; background:var(--sable); }
+.partage-image img{ display:block; width:100%; height:auto; }
+.partage-image p{ margin:0; font-weight:600; color:var(--doux); }
+.partage-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+
 /* --- Tablette et téléphone ------------------------------------------------------------------ */
 @media (max-width:900px){
   .outils-ligne{ grid-template-columns:1fr 1fr; }
@@ -321,7 +405,7 @@ dialog::backdrop{ background:rgba(42,8,4,.55); }
   .cadre{ padding:13px; border-radius:14px; }
   .etiquette{ margin-bottom:8px; font-size:11px; }
   /* Les nouvelles : un bandeau qu'on fait glisser (la carte suivante dépasse un peu, pour qu'on le voie) */
-  .nouvelles{ display:flex; gap:10px; margin:0 -10px; padding:2px 10px 8px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:0 10px; scrollbar-width:none; }
+  .nouvelles{ display:flex; flex-wrap:nowrap; gap:10px; margin:0 -10px; padding:2px 10px 8px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:0 10px; scrollbar-width:none; }
   .nouvelles::-webkit-scrollbar{ display:none; }
   .nouvelles > *{ flex:0 0 80%; scroll-snap-align:start; }
   .nouvelles .du-jour{ order:-1; }
@@ -380,6 +464,34 @@ dialog::backdrop{ background:rgba(42,8,4,.55); }
   .fiche-scene{ height:230px; }
   #fiche-image{ width:190px; height:190px; }
   .fiche-ligne h2{ font-size:26px; }
+  /* (12/12 au soir) */
+  .nouvelles .du-jour{ order:-2; }
+  .nouvelles .defi{ order:-1; }
+  .visite{ margin-bottom:10px; padding-right:46px; }
+  .visite-texte{ font-size:14.5px; }
+  .visite-sprites{ flex-wrap:nowrap; max-width:100%; overflow-x:auto; scrollbar-width:none; }
+  .visite-sprites::-webkit-scrollbar{ display:none; }
+  .visite-sprites li{ flex:none; }
+  .visite-case, .visite-plus{ width:48px; min-width:48px; height:48px; }
+  .visite-case .sprite{ width:44px; height:44px; }
+  .visite-fermer{ top:6px; right:6px; }
+  .carte-actions [data-action="image"]{ grid-column:1 / -1; }
+  .case .neuf{ bottom:-6px; font-size:9.5px; padding:3px 6px; }
+  .fiche-bloc{ margin:0 12px; }
+  .ou-biome{ min-width:0; flex:1 1 130px; padding:9px 12px 12px; }
+  .ou-lignes li{ font-size:13.5px; padding:7px 10px; }
+  .evos{ gap:4px; }
+  .evo{ width:88px; padding:5px 3px 8px; }
+  .evo.ici{ padding:4px 2px 7px; }
+  .evo .sprite{ width:60px; height:60px; }
+  .evo-nom{ font-size:12.5px; }
+  .evo-cond{ font-size:11px; }
+  .evo-fleche{ width:16px; }
+  .evo-fleche svg{ width:16px; height:16px; }
+  .evo-etape.large{ min-width:180px; grid-template-columns:repeat(auto-fill, minmax(86px, 1fr)); }
+  .partage{ padding:16px 14px 18px; }
+  .partage h2{ font-size:21px; }
+  .partage-actions .bouton{ flex:1 1 auto; }
 }
 @media (prefers-reduced-motion:reduce){
   *{ transition:none !important; scroll-behavior:auto !important; }
