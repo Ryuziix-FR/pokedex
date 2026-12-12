@@ -2,99 +2,193 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pokédex du Safari · Ryuziix</title>
-  <meta name="description" content="Tous les Pokémon attrapés par le chat de Ryuziix dans le Ryuziix Safari, et le Pokédex de chaque dresseur.">
-  <meta name="theme-color" content="#071d17">
-  <meta property="og:title" content="Pokédex du Safari · Ryuziix">
-  <meta property="og:description" content="Les Pokémon attrapés par le chat pendant les lives de Ryuziix.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23f4edd8'/%3E%3Cpath d='M6 50a44 44 0 0 1 88 0' fill='%23f0c96a'/%3E%3Crect x='6' y='45' width='88' height='10' fill='%23071d17'/%3E%3Ccircle cx='50' cy='50' r='15' fill='%23f4edd8' stroke='%23071d17' stroke-width='7'/%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pokédex du chat · Ryuziix Safari</title>
+  <meta name="description" content="Tous les Pokémon attrapés par le chat de Ryuziix dans le Ryuziix Safari : le Pokédex du chat, la carte de chaque dresseur et le classement.">
+  <meta name="theme-color" content="#c8331d">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ryuziix Safari">
+  <meta property="og:title" content="Pokédex du chat · Ryuziix Safari">
+  <meta property="og:description" content="Les Pokémon attrapés par le chat pendant les lives de Ryuziix. Tape !pokedex dans le chat pour ta carte de dresseur.">
+  <meta property="og:url" content="https://ryuziix-fr.github.io/pokedex/">
+  <meta property="og:image" content="https://ryuziix-fr.github.io/pokedex/apercu.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Le Pokédex du chat de Ryuziix : le nombre d'espèces attrapées">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23fffcf5' stroke='%235a2410' stroke-width='8'/%3E%3Cpath d='M10 50a40 40 0 0 1 80 0' fill='%23c8331d'/%3E%3Crect x='8' y='45' width='84' height='10' fill='%235a2410'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%23fffcf5' stroke='%235a2410' stroke-width='8'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=2026-12-12">
 </head>
 <body>
-  <header class="haut">
-    <div class="marque">
-      <svg class="marque-ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="var(--creme)"/><path d="M6 50a44 44 0 0 1 88 0" fill="var(--or)"/><rect x="6" y="45" width="88" height="10" fill="var(--fond)"/><circle cx="50" cy="50" r="15" fill="var(--creme)" stroke="var(--fond)" stroke-width="7"/></svg>
-      <div>
+  <header class="coque">
+    <div class="coque-ligne">
+      <span class="lentille" aria-hidden="true"></span>
+      <div class="titres">
         <p class="sur-titre">Ryuziix Safari</p>
         <h1 id="titre">Pokédex du chat</h1>
       </div>
+      <span class="voyants" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="coque-boutons">
+        <button type="button" class="bouton-son" id="son" aria-pressed="true" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="ondes" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="barre-son" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span id="son-texte">Cris : oui</span>
+        </button>
+        <a class="bouton bouton-twitch" href="https://www.twitch.tv/ryuziix" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 3 3 6.4v13.1h4.5V22h2.5l2.5-2.5h3.6L21 14.6V3H4.3Zm15 10.8-2.8 2.8h-4.5L9.6 19v-2.4H5.8V4.7h13.5v9.1Zm-2.8-5.6v4.9h-1.7V8.2h1.7Zm-4.5 0v4.9h-1.7V8.2H12Z" fill="currentColor"/></svg>
+          <span>twitch.tv/ryuziix</span>
+        </a>
+      </div>
     </div>
-    <a class="lien-live" href="https://www.twitch.tv/ryuziix" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 3 3 6.4v13.1h4.5V22h2.5l2.5-2.5h3.6L21 14.6V3H4.3Zm15 10.8-2.8 2.8h-4.5L9.6 19v-2.4H5.8V4.7h13.5v9.1Zm-2.8-5.6v4.9h-1.7V8.2h1.7Zm-4.5 0v4.9h-1.7V8.2H12Z" fill="currentColor"/></svg>
-      <span>twitch.tv/ryuziix</span>
-    </a>
   </header>
 
-  <main>
-    <section class="bilan" aria-live="polite">
-      <div class="compte"><b id="nb-especes">0</b><span>/ 1025 espèces attrapées</span></div>
-      <div class="jauge" role="presentation"><i id="jauge"></i></div>
-      <p class="details" id="details">Chargement…</p>
-      <button type="button" class="du-jour" id="du-jour" hidden></button>
+  <main class="ecran">
+    <!-- La carte du dresseur choisi (lien de !pokedex) : tout en haut -->
+    <section class="cadre carte-dresseur" id="carte" hidden aria-labelledby="carte-nom"></section>
+
+    <section class="nouvelles" aria-label="Les nouvelles du Safari">
+      <div class="cadre compteur">
+        <h2 class="etiquette">Pokédex du chat</h2>
+        <p class="grand"><b id="nb-especes">0</b><span> / 1&nbsp;025 espèces</span></p>
+        <div class="barre"><i id="jauge"></i></div>
+        <p class="details" id="details" aria-live="polite">Chargement…</p>
+      </div>
+      <div class="cadre cagnotte" id="cagnotte" hidden>
+        <h2 class="etiquette">Cagnotte légendaire</h2>
+        <p class="grand"><b id="pot-montant">0</b><span> / <span id="pot-objectif">0</span></span></p>
+        <div class="barre barre-bleue"><i id="pot-jauge"></i></div>
+        <p class="details" id="pot-texte">Pleine, elle fait venir un légendaire en live.</p>
+      </div>
+      <button type="button" class="cadre du-jour" id="du-jour" hidden></button>
+      <div class="cadre biomes" id="biomes" hidden>
+        <h2 class="etiquette">Biome du Safari</h2>
+        <p class="grand"><b id="biome-nom"></b></p>
+        <p class="details" id="biome-types"></p>
+        <p class="avant-biomes" id="biomes-avant">Avant :</p>
+        <ul class="liste-biomes" id="liste-biomes"></ul>
+      </div>
     </section>
 
-    <section class="dresseur" id="bandeau-dresseur" hidden>
-      <p>Seulement les captures de <b id="nom-dresseur"></b></p>
-      <button type="button" class="bouton-fin" id="retour-chat">Voir tout le chat</button>
+    <section class="cadre dernieres" id="dernieres" hidden>
+      <h2 class="etiquette">Dernières captures</h2>
+      <ol class="fil" id="fil"></ol>
     </section>
 
-    <section class="outils">
-      <form class="champ" id="form-dresseur" autocomplete="off">
-        <label for="pseudo">Ton Pokédex</label>
+    <nav class="onglets" role="tablist" aria-label="Pages">
+      <button type="button" role="tab" id="onglet-pokedex" data-vue="pokedex" aria-selected="true" aria-controls="vue-pokedex">Pokédex</button>
+      <button type="button" role="tab" id="onglet-classement" data-vue="classement" aria-selected="false" aria-controls="vue-classement">Classement</button>
+    </nav>
+
+    <section class="vue" id="vue-pokedex" role="tabpanel" aria-labelledby="onglet-pokedex">
+      <form class="cadre champ-dresseur" id="form-dresseur" autocomplete="off">
+        <label for="pseudo" class="etiquette">Ta carte de dresseur</label>
         <div class="champ-ligne">
           <input id="pseudo" list="liste-dresseurs" placeholder="Ton pseudo Twitch" spellcheck="false" autocapitalize="off">
-          <button type="submit" class="bouton-or">Voir</button>
+          <button type="submit" class="bouton">Voir</button>
         </div>
         <datalist id="liste-dresseurs"></datalist>
-        <p class="aide" id="aide-pseudo" hidden></p>
+        <p class="aide" id="aide-pseudo">Ou tape <code>!pokedex</code> dans le chat pendant un live : tu reçois le lien de ta carte.</p>
       </form>
-      <div class="champ">
-        <label for="recherche">Chercher</label>
-        <input id="recherche" type="search" placeholder="Nom ou numéro" spellcheck="false" autocapitalize="off">
-      </div>
-      <div class="filtres" role="group" aria-label="Filtrer">
-        <button type="button" data-filtre="tous" aria-pressed="true">Tous</button>
-        <button type="button" data-filtre="attrapes" aria-pressed="false">Attrapés</button>
-        <button type="button" data-filtre="manquants" aria-pressed="false">À trouver</button>
-      </div>
-      <div class="gens" role="group" aria-label="Génération" id="gens"></div>
+
+      <section class="cadre outils" aria-label="Chercher et trier">
+        <div class="outils-ligne">
+          <div class="champ">
+            <label for="recherche">Chercher</label>
+            <input id="recherche" type="search" placeholder="Nom ou numéro" spellcheck="false" autocapitalize="off">
+          </div>
+          <div class="champ">
+            <label for="type">Type</label>
+            <select id="type"><option value="">Tous</option></select>
+          </div>
+          <div class="champ">
+            <label for="special">Spécial</label>
+            <select id="special">
+              <option value="">Tous</option>
+              <option value="leg">Légendaires</option>
+              <option value="rare">Rares du Safari</option>
+              <option value="shiny">Chromatiques</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="tri">Trier</label>
+            <select id="tri">
+              <option value="num">Numéro</option>
+              <option value="fois">Plus attrapés</option>
+              <option value="recent">Plus récents</option>
+              <option value="nom">Nom (A → Z)</option>
+            </select>
+          </div>
+        </div>
+        <div class="filtres" role="group" aria-label="Filtrer">
+          <button type="button" data-filtre="tous" aria-pressed="true">Tous</button>
+          <button type="button" data-filtre="attrapes" aria-pressed="false" id="filtre-attrapes">Attrapés</button>
+          <button type="button" data-filtre="manquants" aria-pressed="false" id="filtre-manquants">À trouver</button>
+          <button type="button" data-filtre="autres" aria-pressed="false" id="filtre-autres" hidden>Attrapés par d'autres</button>
+        </div>
+        <div class="gens" role="group" aria-label="Génération" id="gens"></div>
+        <p class="resultat" id="resultat" aria-live="polite"></p>
+      </section>
+
+      <section class="grille" id="grille" aria-label="Pokédex"></section>
+      <p class="vide" id="vide" hidden>Aucun Pokémon ne correspond.</p>
     </section>
 
-    <section class="grille" id="grille" aria-label="Pokédex"></section>
-    <p class="vide" id="vide" hidden>Aucun Pokémon ne correspond.</p>
+    <section class="vue" id="vue-classement" role="tabpanel" aria-labelledby="onglet-classement" hidden>
+      <div class="cadre semaine" id="semaine"></div>
+      <div class="cadre table-classement">
+        <h2 class="etiquette">Classement du chat</h2>
+        <p class="aide">Par espèces attrapées, puis chromatiques. Touche un dresseur pour voir sa carte.</p>
+        <div class="classement-tete" aria-hidden="true"><span>Dresseur</span><span>Espèces</span><span>Chromatiques</span><span title="Fois le tout premier du chat à attraper une espèce">1er</span></div>
+        <ol class="classement" id="classement"></ol>
+      </div>
+    </section>
   </main>
 
   <footer class="bas">
-    <p>Les Pokémon sauvages apparaissent pendant les lives de Ryuziix : écris <code>!capture</code> dans le chat pour lancer une Poké Ball.</p>
-    <p class="mentions">Site de fan, sans but lucratif. Images : PokeAPI. Pokémon © Nintendo, Creatures, GAME FREAK, The Pokémon Company.</p>
+    <p>Les Pokémon sauvages apparaissent pendant les lives de Ryuziix : écris <code>!capture</code> dans le chat pour lancer une Poké Ball, et <code>!pokedex</code> pour le lien de ta carte.</p>
+    <p class="mentions">Site de fan, sans but lucratif. Images et cris : PokeAPI. Police : Outfit (Google Fonts, SIL Open Font License). Pokémon © Nintendo, Creatures, GAME FREAK, The Pokémon Company.</p>
   </footer>
 
   <dialog id="fiche" aria-labelledby="fiche-nom">
     <div class="fiche">
       <button type="button" class="fermer" id="fermer" aria-label="Fermer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
       </button>
-      <div class="fiche-visuel"><img id="fiche-image" alt=""></div>
-      <div class="fiche-texte">
-        <p class="fiche-num" id="fiche-num"></p>
-        <h2 id="fiche-nom"></h2>
-        <div class="fiche-types" id="fiche-types"></div>
-        <div class="bascule" id="fiche-bascule" hidden>
-          <button type="button" data-shiny="0" aria-pressed="true">Normal</button>
-          <button type="button" data-shiny="1" aria-pressed="false">Chromatique</button>
-        </div>
-        <h3 id="fiche-titre-captures">Attrapé par</h3>
-        <ol class="captures" id="fiche-captures"></ol>
-        <p class="fiche-rien" id="fiche-rien" hidden></p>
+      <div class="fiche-scene" id="fiche-scene">
+        <span class="fiche-num" id="fiche-num"></span>
+        <span class="socle" aria-hidden="true"></span>
+        <img id="fiche-image" alt="">
       </div>
+      <div class="fiche-boite">
+        <div class="fiche-ligne">
+          <h2 id="fiche-nom"></h2>
+          <span class="fiche-gen" id="fiche-gen"></span>
+        </div>
+        <div class="fiche-types" id="fiche-types"></div>
+        <div class="fiche-actions">
+          <button type="button" class="bouton petit" id="fiche-cri" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Cri</span>
+          </button>
+          <div class="bascule" id="fiche-bascule" role="group" aria-label="Couleur" hidden>
+            <button type="button" data-shiny="0" aria-pressed="true">Normal</button>
+            <button type="button" data-shiny="1" aria-pressed="false">Chromatique</button>
+          </div>
+          <button type="button" class="bouton petit clair" id="fiche-lien">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span id="fiche-lien-texte">Lien</span>
+          </button>
+        </div>
+      </div>
+      <h3 id="fiche-titre-captures">Attrapé par</h3>
+      <ol class="captures" id="fiche-captures"></ol>
+      <p class="fiche-rien" id="fiche-rien" hidden></p>
     </div>
   </dialog>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2026-12-12"></script>
 </body>
 </html>
