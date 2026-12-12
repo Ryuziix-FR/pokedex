@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://pokeapi.co" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2026-12-13">
+  <link rel="stylesheet" href="style.css?v=2026-12-14">
 </head>
 <body>
   <header class="coque">
@@ -154,6 +154,10 @@
 
     <section class="vue" id="vue-classement" role="tabpanel" aria-labelledby="onglet-classement" hidden>
       <div class="cadre semaine" id="semaine"></div>
+      <div class="cadre defis" id="defis" hidden>
+        <h2 class="etiquette">Les défis du chat</h2>
+        <ol class="liste-defis" id="liste-defis"></ol>
+      </div>
       <div class="cadre table-classement">
         <h2 class="etiquette">Classement du chat</h2>
         <p class="aide">Par espèces attrapées, puis chromatiques. Touche un dresseur pour voir sa carte.</p>
@@ -231,6 +235,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=2026-12-13"></script>
+  <script src="app.js?v=2026-12-14"></script>
 </body>
 </html>

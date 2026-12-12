@@ -493,6 +493,28 @@ dialog::backdrop{ background:rgba(42,8,4,.55); }
   .partage h2{ font-size:21px; }
   .partage-actions .bouton{ flex:1 1 auto; }
 }
+/* --- (12/12 au soir) Le défi : qui a le plus aidé, et les défis du chat (page Classement) --- */
+.aides{ margin:8px 0 0; font-size:13px; line-height:1.4; color:var(--doux); }
+.aides .qui{ padding:0; border:0; background:none; font:inherit; font-weight:700; color:var(--k, var(--texte)); }
+.aides button.qui:hover{ text-decoration:underline; }
+.defis{ margin-bottom:14px; }
+.defis .etiquette{ color:#2f6db5; }
+.liste-defis{ list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.liste-defis li{ display:grid; grid-template-columns:auto minmax(0, 1fr); gap:2px 12px; align-items:start; padding:10px 12px; border-radius:12px; background:#fff; border:1px solid var(--filet); }
+.liste-defis li.fait{ border-color:#a8d9a0; background:#f2fbf0; }
+.liste-defis li.en-cours{ border-color:#f0c97a; background:#fffaf0; }
+.liste-defis .type{ margin-top:3px; min-width:96px; text-align:center; }
+.liste-defis p{ margin:0; }
+.liste-defis .quoi{ font-size:14px; color:var(--doux); }
+.liste-defis .quoi b{ color:var(--texte); }
+.res-defi{ font-size:14px; font-weight:700; color:var(--texte); }
+.liste-defis .fait .res-defi{ color:#2f8a2a; }
+.liste-defis .rate .res-defi{ color:var(--doux); font-weight:600; }
+.liste-defis .aides{ margin-top:3px; }
+@media (max-width:640px){
+  .liste-defis li{ grid-template-columns:minmax(0, 1fr); }
+  .liste-defis .type{ justify-self:start; }
+}
 @media (prefers-reduced-motion:reduce){
   *{ transition:none !important; scroll-behavior:auto !important; }
 }

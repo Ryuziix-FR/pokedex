@@ -140,6 +140,16 @@
     return x.toISOString().slice(0, 10);
   };
   const defiEnCours = () => (etat.defi && etat.defi.semaine === lundiDe(aujourdhui()) ? etat.defi : null);
+  // (12/12 au soir) Qui a le plus aidé à un défi : [[login, captures], ...] ; un jour AAAA-MM-JJ ; « 14 décembre » ;
+  // « dès le premier jour », « en 3 jours »
+  const aidesDefi = (x) => (Array.isArray(x) ? x : [])
+    .filter((a) => Array.isArray(a) && typeof a[0] === 'string' && Number(a[1]) > 0).slice(0, 5).map((a) => [a[0], Number(a[1])]);
+  const unJour = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? String(x) : '');
+  const dateLongue = (j) => new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const enCombien = (semaine, faitLe) => {
+    const n = Math.round((Date.parse(faitLe + 'T12:00:00Z') - Date.parse(semaine + 'T12:00:00Z')) / 86400000) + 1;
+    return n <= 1 ? 'dès le premier jour' : `en ${n} jours`;
+  };
   const lireStock = (local, cle) => { try { return JSON.parse((local ? localStorage : sessionStorage).getItem(cle)); } catch (e) { return null; } };
   const ecrireStock = (local, cle, v) => { try { (local ? localStorage : sessionStorage).setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée */ } };
 
@@ -309,7 +319,7 @@
         <div class="barre"><i style="width:${Math.min(100, (100 * df.compte) / df.objectif).toFixed(1)}%"></i></div>
         <p class="details">${fait
           ? `Relevé ! <b>${nf(df.bonus)} points</b> sont allés dans la cagnotte légendaire.`
-          : `Le chat doit en attraper ${nf(df.objectif)} d’ici dimanche : <b>${nf(df.bonus)} points</b> pour la cagnotte légendaire.`}</p>`;
+          : `Le chat doit en attraper ${nf(df.objectif)} d’ici dimanche : <b>${nf(df.bonus)} points</b> pour la cagnotte légendaire.`}</p>${ligneAides(df.par, 3, false)}`;
       boite.setAttribute('aria-label', `Défi de la semaine : ${nf(Math.min(df.compte, df.objectif))} sur ${nf(df.objectif)} Pokémon ${nomT}${fait ? ', relevé' : ''}. Voir les Pokémon ${nomT}.`);
     }
 
@@ -792,8 +802,39 @@
     }
   }
 
+  // (12/12 au soir) « Ont le plus aidé : A (4), B (2) et C (1) » ; `boutons` : chaque nom ouvre la carte du dresseur
+  function ligneAides(par, nb, boutons) {
+    const l = (par || []).map(([login, n]) => [parLogin.get(login.toLowerCase()), n]).filter(([d]) => d).slice(0, nb);
+    if (!l.length) return '';
+    const noms = l.map(([d, n]) => {
+      const k = d.k ? ` style="--k:${echapper(d.k)}"` : '';
+      return (boutons
+        ? `<button type="button" class="qui" data-login="${echapper(d.l)}"${k} title="Voir la carte de ${echapper(d.n)}">${echapper(d.n)}</button>`
+        : `<b class="qui"${k}>${echapper(d.n)}</b>`) + ` (${nf(n)})`;
+    });
+    const liste = noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}` : noms[0];
+    return `<p class="aides">${noms.length > 1 ? 'Ont le plus aidé' : 'A le plus aidé'} : ${liste}</p>`;
+  }
+
+  // (12/12 au soir) Les défis du chat : celui de la semaine, puis les défis passés
+  function afficherDefis() {
+    const df = defiEnCours();
+    const liste = (df ? [Object.assign({ enCours: true }, df)] : []).concat(etat.defisPasses.filter((x) => !df || x.semaine !== df.semaine));
+    $('#defis').hidden = !liste.length;
+    $('#liste-defis').innerHTML = liste.map((x) => {
+      const [nomT, c] = TYPES[x.type];
+      const fait = x.fait || x.compte >= x.objectif;
+      const res = fait ? `Relevé${x.faitLe ? ' ' + enCombien(x.semaine, x.faitLe) : ''} !`
+        : `${x.enCours ? 'En cours' : 'Pas relevé'} : ${nf(Math.min(x.compte, x.objectif))} / ${nf(x.objectif)}`;
+      return `<li class="${fait ? 'fait' : (x.enCours ? 'en-cours' : 'rate')}"><span class="type" style="--c:${c}">${echapper(nomT)}</span>`
+        + `<div><p class="quoi"><b>${nf(x.objectif)} Pokémon ${echapper(nomT)}</b> · semaine du ${dateLongue(x.semaine)}</p>`
+        + `<p class="res-defi">${res}</p>${ligneAides(x.par, 3, true)}</div></li>`;
+    }).join('');
+  }
+
   // --- Le classement ------------------------------------------------------------------------
   function afficherClassement() {
+    afficherDefis();   // (12/12 au soir)
     const sem = $('#semaine');
     const meilleurs = dresseurs.filter((d) => d.s.semaine.length > 0)
       .sort((a, b) => b.s.semaine.length - a.s.semaine.length || b.s.especes - a.s.especes || a.n.localeCompare(b.n, 'fr'));
@@ -848,7 +889,7 @@
       return `<span class="type" style="--c:${c}">${echapper(nom)}</span>`;
     });
     if (p.leg) marques.push('<span class="marque" style="--c:#c98f12">Légendaire</span>');
-    if (p.rare) marques.push('<span class="marque" style="--c:#2f86dc" title="Starter, pseudo-légendaire ou vedette : il peut sortir en rencontre rare">Rare au Safari</span>');
+    if (p.rare) marques.push('<span class="marque" style="--c:#2f86dc" title="Starter, pseudo-légendaire ou vedette : il ne sort qu’en rencontre rare, deux fois moins souvent que les autres">Rare au Safari</span>');
     const j = jourActuel();
     if (j && j.id === id) marques.push('<span class="marque" style="--c:#b55a00" title="Il sort plus souvent aujourd’hui et rapporte 3 fois plus de points">Pokémon du jour</span>');
     $('#fiche-types').innerHTML = marques.join('');
@@ -903,7 +944,7 @@
     const ce = lieux.length > 1 ? 'ces biomes' : 'ce biome';
     const lignes = [];
     if (p.leg) lignes.push(['', `Légendaire : environ 1 rencontre sur 50 est légendaire dans ${ce}, et la cagnotte légendaire en fait venir un, de n’importe quel biome.`]);
-    else if (p.rare) lignes.push(['', 'Il sort en rencontre commune, peu commune ou rare : en rare, il est plus dur à attraper mais rapporte plus de points.']);
+    else if (p.rare) lignes.push(['', `Il ne sort qu’en rencontre rare, deux fois moins souvent que les autres Pokémon de ${ce} : plus dur à attraper, mais il rapporte plus de points.`]);
     else lignes.push(['', 'Il sort en rencontre commune ou peu commune : les plus faciles à attraper.']);
     const j = jourActuel();
     if (j && j.id === p.id) lignes.push(['l-jour', 'Pokémon du jour : il sort à peu près une rencontre sur 8 dans ses biomes, et rapporte 3 fois plus de points.']);
@@ -1124,8 +1165,13 @@
       etat.dernieres = Array.isArray(d.dernieres) ? d.dernieres.filter((x) => Array.isArray(x) && x.length >= 4 && Array.isArray(x[3])) : [];
       const df = d.defi;   // (12/12 au soir) le défi du chat de la semaine
       etat.defi = df && TYPES[df.type] && Number(df.objectif) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(df.semaine || ''))
-        ? { semaine: df.semaine, type: df.type, objectif: Number(df.objectif), compte: Math.max(0, Number(df.compte) || 0), fait: Boolean(df.fait), bonus: Math.max(0, Number(df.bonus) || 0) }
+        ? { semaine: df.semaine, type: df.type, objectif: Number(df.objectif), compte: Math.max(0, Number(df.compte) || 0), fait: Boolean(df.fait), bonus: Math.max(0, Number(df.bonus) || 0), par: aidesDefi(df.par), faitLe: unJour(df.faitLe) }
         : null;
+      // (12/12 au soir) les défis passés, le plus récent d'abord
+      etat.defisPasses = (Array.isArray(d.defisPasses) ? d.defisPasses : [])
+        .filter((x) => x && TYPES[x.type] && Number(x.objectif) > 0 && unJour(x.semaine))
+        .slice(0, 26)
+        .map((x) => ({ semaine: x.semaine, type: x.type, objectif: Number(x.objectif), compte: Math.max(0, Number(x.compte) || 0), fait: Boolean(x.fait), faitLe: unJour(x.faitLe), par: aidesDefi(x.par) }));
       indexer();
       noterVisite();
       if (etat.dresseur) etat.dresseur = parLogin.get(etat.dresseur.l.toLowerCase()) || null;
@@ -1246,6 +1292,10 @@
     afficher();
     document.querySelector('.outils').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  $('#liste-defis').addEventListener('click', (ev) => {   // (12/12 au soir) un nom ouvre la carte du dresseur
+    const b = ev.target.closest('.qui[data-login]');
+    if (b) voirCarte(b.dataset.login);
+  });
   $('#defi').addEventListener('click', () => {
     const df = defiEnCours();
     if (!df) return;
