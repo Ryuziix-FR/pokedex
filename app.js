@@ -513,6 +513,20 @@
     return p ? { id: p.id, nom: p.nom, shiny: Boolean(c[1]), niveau: Number(c[2]) || 5, reste: Number(c[3]) || 0 } : null;
   }
 
+  // (21/12 soir) Le décor du biome où il vit, comme dans sa fiche
+  function decorDe(id) {
+    const b = BIOMES[LIEU_DU_TYPE[especes[id - 1]?.types?.[0]]];
+    return b ? ` style="--ciel:${b[1]};--sol:${b[2]};--plateau:${b[3]};--bord:${b[4]}"` : '';
+  }
+  // Un pseudo noir ou presque blanc rendait la carte grise ou illisible : elle prend alors le rouge du Safari
+  function couleurCarte(k) {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(k || '');
+    if (!m) return '#c8331d';
+    const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16));
+    const clarte = (.299 * r + .587 * g + .114 * b) / 255;
+    return clarte < .12 || clarte > .8 ? '#c8331d' : k;
+  }
+
   function blocCompagnon(d) {
     if (!etat.compagnons) return '';
     const c = leCompagnon(d);
@@ -523,8 +537,8 @@
     const [de, a] = c.niveau < 20 ? [5, 20] : [20, 38];
     const plein = c.reste ? Math.max(3, Math.min(100, 100 * (c.niveau - de) / (a - de))) : 100;
     return `<h4 class="titre-bloc">Compagnon</h4>
-      <button type="button" class="compagnon" id="carte-compagnon" title="Voir la fiche de ${echapper(c.nom)}">
-        <span class="compagnon-image"></span>
+      <button type="button" class="compagnon" id="carte-compagnon" title="Voir la fiche de ${echapper(c.nom)}"${decorDe(c.id)}>
+        <span class="compagnon-image"><i class="compagnon-socle"></i></span>
         <span class="compagnon-texte">
           <span class="compagnon-nom">${echapper(c.nom)}${c.shiny ? ETOILE : ''}<b>Niveau ${c.niveau}</b></span>
           <span class="barre"><i style="width:${plein.toFixed(1)}%"></i></span>
@@ -544,7 +558,7 @@
     const r = prise ? raison(prise) : '';
     const rang = d.rang === 1 ? '1er' : d.rang + 'e';
     const gagnes = BADGES.filter((g) => g.ok(s)).length;
-    c.style.setProperty('--k', d.k || '#c8331d');
+    c.style.setProperty('--k', couleurCarte(d.k));
     c.innerHTML = `
       <h2 class="etiquette">Carte de dresseur</h2>
       <div class="carte-tete">
