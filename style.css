@@ -518,3 +518,19 @@ dialog::backdrop{ background:rgba(42,8,4,.55); }
 @media (prefers-reduced-motion:reduce){
   *{ transition:none !important; scroll-behavior:auto !important; }
 }
+
+/* ---------- (21/12/2026) Le compagnon ---------- */
+.compagnon{ display:flex; align-items:center; gap:14px; width:100%; margin:0; padding:10px 16px 10px 10px; border:1px solid var(--filet); border-radius:12px; background:#fff; color:var(--texte); font:inherit; text-align:left; }
+button.compagnon{ cursor:pointer; }
+button.compagnon:hover{ border-color:var(--or); }
+.compagnon-vide{ padding:14px 16px; font-size:14.5px; color:var(--doux); }
+.compagnon-image{ flex:none; width:76px; height:76px; }
+.compagnon-image img{ width:76px; height:76px; object-fit:contain; }
+.compagnon-texte{ flex:1; min-width:0; display:grid; gap:7px; }
+.compagnon-nom{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:19px; font-weight:800; line-height:1.1; }
+.compagnon-nom b{ margin-left:auto; font-size:15px; font-weight:700; }
+.compagnon-nom .etoile{ width:17px; height:17px; color:#e8a400; }
+.compagnon-reste{ font-size:13.5px; font-weight:600; color:var(--doux); }
+.fiche-compagnon{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:10px; }
+.fiche-compagnon[hidden]{ display:none; }
+.fiche-compagnon p{ flex:1 1 200px; margin:0; font-size:13.5px; line-height:1.35; color:var(--doux); }

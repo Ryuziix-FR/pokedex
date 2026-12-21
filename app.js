@@ -7,7 +7,9 @@
  * (12/12 au soir, « Tout ») : dans la fiche, où le trouver au Safari et ses évolutions (lues chez PokeAPI par le
  * navigateur du visiteur, à l'ouverture de la fiche) ; la carte de dresseur en image à partager (dessinée dans le
  * navigateur) ; ce qui est nouveau depuis ta dernière visite (gardé dans ce navigateur seulement, rien n'est
- * envoyé) ; le défi du chat de la semaine (pokedex.json : defi). */
+ * envoyé) ; le défi du chat de la semaine (pokedex.json : defi).
+ * (21/12) le compagnon de chaque dresseur (co) ; le choisir copie la commande à coller dans le chat : c'est Twitch qui
+ * prouve qui parle, le site ne change jamais rien lui-même. */
 (() => {
   'use strict';
 
@@ -85,6 +87,7 @@
     vue: 'pokedex', filtre: 'tous', gen: 0, type: '', special: '', tri: 'num', texte: '', dresseur: null,
     maj: null, jour: null, pot: null, biomes: null, dernieres: [], defi: null,
     nouveaux: new Set(),   // espèces attrapées par le chat depuis ta dernière visite
+    compagnons: false,     // (21/12) le Safari a des compagnons
     visite: null           // { t: quand, premiere, captures: combien depuis }
   };
   let especes = [];            // [{ id, nom, types, leg, rare, cle }]
@@ -503,6 +506,33 @@
     $('#resultat').textContent = ps.length === especes.length ? `${nf(ps.length)} Pokémon` : `${nf(ps.length)} Pokémon sur ${nf(especes.length)}`;
   }
 
+  // --- Le compagnon (21/12) ------------------------------------------------------------------
+  function leCompagnon(d) {
+    const c = etat.compagnons && d && Array.isArray(d.co) ? d.co : null;
+    const p = c && especes[c[0] - 1];
+    return p ? { id: p.id, nom: p.nom, shiny: Boolean(c[1]), niveau: Number(c[2]) || 5, reste: Number(c[3]) || 0 } : null;
+  }
+
+  function blocCompagnon(d) {
+    if (!etat.compagnons) return '';
+    const c = leCompagnon(d);
+    if (!c) {
+      return `<h4 class="titre-bloc">Compagnon</h4>
+      <p class="compagnon compagnon-vide">Pas encore de compagnon. Ouvre un Pokémon attrapé, puis « Prendre comme compagnon ».</p>`;
+    }
+    const [de, a] = c.niveau < 20 ? [5, 20] : [20, 38];
+    const plein = c.reste ? Math.max(3, Math.min(100, 100 * (c.niveau - de) / (a - de))) : 100;
+    return `<h4 class="titre-bloc">Compagnon</h4>
+      <button type="button" class="compagnon" id="carte-compagnon" title="Voir la fiche de ${echapper(c.nom)}">
+        <span class="compagnon-image"></span>
+        <span class="compagnon-texte">
+          <span class="compagnon-nom">${echapper(c.nom)}${c.shiny ? ETOILE : ''}<b>Niveau ${c.niveau}</b></span>
+          <span class="barre"><i style="width:${plein.toFixed(1)}%"></i></span>
+          <span class="compagnon-reste">${c.reste ? `Évolution dans ${pluriel(c.reste, 'capture', 'captures')}` : 'Il a fini d’évoluer.'}</span>
+        </span>
+      </button>`;
+  }
+
   // --- La carte de dresseur -----------------------------------------------------------------
   function carte() {
     const d = etat.dresseur;
@@ -536,6 +566,7 @@
         <div class="stat" title="Espèces que ce dresseur a été le tout premier du chat à attraper"><b>${nf(s.premier)}</b><span>fois le 1er du chat</span></div>
         <div class="stat prise" id="carte-prise"></div>
       </div>
+      ${blocCompagnon(d)}
       <h4 class="titre-bloc">Par génération</h4>
       <div class="carte-gens">${GENS.map(([a, b], i) => `<div class="gen"><b>${i + 1}G</b><div class="barre"><i style="width:${(100 * s.gens[i] / (b - a + 1)).toFixed(1)}%"></i></div><span>${s.gens[i]} / ${b - a + 1}</span></div>`).join('')}</div>
       <h4 class="titre-bloc">Badges (${gagnes} / ${BADGES.length})</h4>
@@ -543,6 +574,12 @@
         const ok = g.ok(s);
         return `<li class="badge${ok ? '' : ' non'}" title="${echapper(g.quoi)}${ok ? '' : ' (pas encore)'}"><span class="medaille" style="--c:${g.c}">${g.svg || g.txt}</span><span class="badge-nom">${g.nom}</span></li>`;
       }).join('')}</ul>`;
+    const co = leCompagnon(d);
+    if (co) {
+      const boite = $('#carte-compagnon');
+      boite.querySelector('.compagnon-image').append(image(co.id, co.shiny, ''));
+      boite.addEventListener('click', () => ouvrirFiche(co.id));
+    }
     if (prise) {
       const p = especes[prise[0] - 1];
       $('#carte-avatar').append(image(prise[0], Boolean(prise[1]), ''));
@@ -898,6 +935,12 @@
     $('#fiche-cri').hidden = !sonPossible;
     $('#fiche-lien-texte').textContent = 'Lien';
     montrerImage(id, false, Boolean(e));
+    const mien = etat.dresseur && etat.dresseur.c.some((c) => c[0] === id);   // (21/12) seulement un Pokémon qu'il a attrapé
+    const co = leCompagnon(etat.dresseur);
+    const deja = Boolean(co && co.id === id);
+    $('#fiche-compagnon').hidden = !etat.compagnons || !(mien || deja);
+    $('#fiche-prendre').hidden = deja;
+    $('#fiche-compagnon-aide').textContent = deja ? `Compagnon de ${etat.dresseur.n}, niveau ${co.niveau}.` : 'Copie la commande, à coller dans le chat pendant un live.';
     const liste = $('#fiche-captures');
     liste.replaceChildren();
     const rien = $('#fiche-rien');
@@ -1159,6 +1202,7 @@
       if (!premiere && d.maj === etat.maj) { nouvelles(); return; }
       dresseurs = (Array.isArray(d.dresseurs) ? d.dresseurs : []).filter((x) => x && x.l && Array.isArray(x.c));
       etat.maj = d.maj || null;
+      etat.compagnons = d.compagnons === true;
       etat.jour = d.jour && Number(d.jour.id) ? { id: Number(d.jour.id), date: String(d.jour.date || '') } : null;
       etat.pot = Array.isArray(d.pot) && Number(d.pot[1]) > 0 ? [Math.max(0, Number(d.pot[0]) || 0), Number(d.pot[1])] : null;
       etat.biomes = d.biomes && Array.isArray(d.biomes.vus) ? { vus: d.biomes.vus.map(String), dernier: String(d.biomes.dernier || '') } : null;
@@ -1237,6 +1281,16 @@
     url.hash = '';
     url.searchParams.set('p', ficheId);
     copier(url.href, $('#fiche-lien-texte'));
+  });
+  $('#fiche-prendre').addEventListener('click', async () => {   // (21/12)
+    const commande = `!compagnon ${especes[ficheId - 1].nom}`;
+    const aide = $('#fiche-compagnon-aide');
+    try {
+      await navigator.clipboard.writeText(commande);
+      aide.innerHTML = `<b>Copié !</b> Colle <code>${echapper(commande)}</code> dans le chat pendant un live.`;
+    } catch (e) {
+      aide.innerHTML = `Écris <code>${echapper(commande)}</code> dans le chat pendant un live.`;
+    }
   });
   $('#carte').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-action]');

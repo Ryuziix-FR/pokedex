@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://pokeapi.co" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2026-12-14">
+  <link rel="stylesheet" href="style.css?v=2026-12-21">
 </head>
 <body>
   <header class="coque">
@@ -202,6 +202,10 @@
             <span id="fiche-lien-texte">Lien</span>
           </button>
         </div>
+        <div class="fiche-compagnon" id="fiche-compagnon" hidden>
+          <button type="button" class="bouton petit" id="fiche-prendre"><span id="fiche-prendre-texte">Prendre comme compagnon</span></button>
+          <p id="fiche-compagnon-aide" aria-live="polite"></p>
+        </div>
       </div>
       <section class="fiche-bloc" aria-labelledby="fiche-titre-ou">
         <h3 id="fiche-titre-ou">Où le trouver</h3>
@@ -235,6 +239,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=2026-12-14"></script>
+  <script src="app.js?v=2026-12-21"></script>
 </body>
 </html>
