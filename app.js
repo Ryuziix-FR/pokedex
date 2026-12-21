@@ -88,6 +88,7 @@
     maj: null, jour: null, pot: null, biomes: null, dernieres: [], defi: null,
     nouveaux: new Set(),   // espèces attrapées par le chat depuis ta dernière visite
     compagnons: false,     // (21/12) le Safari a des compagnons
+    echanges: false,       // (21/12 au soir) et des échanges
     visite: null           // { t: quand, premiere, captures: combien depuis }
   };
   let especes = [];            // [{ id, nom, types, leg, rare, cle }]
@@ -112,6 +113,7 @@
   const lireReglage = (cle) => { try { return localStorage.getItem(cle); } catch (e) { return null; } };
   const ecrireReglage = (cle, v) => { try { localStorage.setItem(cle, v); } catch (e) { /* navigation privée */ } };
   const drapeau = (c, bit) => (Number(c[3]) & bit) !== 0;
+  const PARTI = 4, RECU = 8;   // (21/12 au soir) donné dans un échange (il reste enregistré), reçu dans un échange
 
   // Le jour, heure de Paris (celle du PC du live) : le Pokémon du jour change à minuit
   const jourParis = (t = new Date()) => {
@@ -229,15 +231,15 @@
     const debut = ilYa(6);
     return {
       especes: ids.size,
-      captures: d.c.length,
-      shiny: d.c.filter((c) => c[1]).length,
+      captures: d.c.filter((c) => !drapeau(c, RECU)).length,
+      shiny: d.c.filter((c) => c[1] && !drapeau(c, PARTI)).length,
       leg: d.c.some((c) => especes[c[0] - 1] && especes[c[0] - 1].leg),
       duJour: d.c.some((c) => drapeau(c, DU_JOUR)),
       gens: GENS.map(([a, b]) => [...ids].filter((id) => id >= a && id <= b).length),
       depuis: quand[0] || '',
       premier,
-      semaine: d.c.filter((c) => c[2] && String(c[2]) >= debut),
-      prise: plusBelle(d.c)
+      semaine: d.c.filter((c) => c[2] && String(c[2]) >= debut && !drapeau(c, RECU)),
+      prise: plusBelle(d.c.filter((c) => !drapeau(c, PARTI)))
     };
   }
 
@@ -252,8 +254,9 @@
       for (const c of d.c) {
         const id = c[0];
         let e = parEspece.get(id);
-        if (!e) parEspece.set(id, (e = { captures: [], shiny: 0, derniere: '' }));
-        e.captures.push({ l: d.l, n: d.n, k: d.k, s: c[1] ? 1 : 0, d: String(c[2] || ''), j: drapeau(c, DU_JOUR), p: drapeau(c, PREMIER) });
+        if (!e) parEspece.set(id, (e = { captures: [], recus: [], shiny: 0, derniere: '' }));
+        if (drapeau(c, RECU)) { e.recus.push({ l: d.l, n: d.n, k: d.k, s: c[1] ? 1 : 0, d: String(c[2] || ''), x: drapeau(c, PARTI) }); continue; }   // pas une capture
+        e.captures.push({ l: d.l, n: d.n, k: d.k, s: c[1] ? 1 : 0, d: String(c[2] || ''), j: drapeau(c, DU_JOUR), p: drapeau(c, PREMIER), x: drapeau(c, PARTI) });
         if (c[1]) e.shiny += 1;
       }
     }
@@ -278,8 +281,10 @@
   function attrapes() {
     if (!etat.dresseur) return new Map([...parEspece].map(([id, e]) => [id, { fois: e.captures.length, shiny: e.shiny, derniere: e.derniere }]));
     const m = new Map();
-    for (const [id, s, q] of etat.dresseur.c) {
-      const x = m.get(id) || { fois: 0, shiny: 0, derniere: '' };
+    for (const c of etat.dresseur.c) {
+      const [id, s, q] = c;
+      const x = m.get(id) || { fois: 0, shiny: 0, derniere: '', parti: true };
+      if (!drapeau(c, PARTI)) x.parti = false;   // (21/12 au soir) il en a encore un
       x.fois += 1;
       if (s) x.shiny += 1;
       if (String(q || '') > x.derniere) x.derniere = String(q || '');
@@ -468,6 +473,7 @@
     if (x) b.insertAdjacentHTML('beforeend', `<span class="pris">${x.fois > 1 ? '×' + x.fois : ''}${BALL}</span>`);
     if (x && x.shiny) b.insertAdjacentHTML('beforeend', ETOILE);
     if (neuf) b.append(morceau('neuf', 'Nouveau'));
+    if (x && x.parti) { b.append(morceau('troc', 'Échangé')); b.setAttribute('aria-label', b.getAttribute('aria-label') + ', échangé'); }
     return b;
   }
 
@@ -504,6 +510,50 @@
     $('#grille').replaceChildren(frag);
     $('#vide').hidden = ps.length > 0;
     $('#resultat').textContent = ps.length === especes.length ? `${nf(ps.length)} Pokémon` : `${nf(ps.length)} Pokémon sur ${nf(especes.length)}`;
+  }
+
+  // --- Les échanges (21/12 au soir) -----------------------------------------------------------
+  // Le site prépare la commande ; l'échange se fait dans le chat (Twitch prouve qui parle) et le Safari vérifie tout.
+  const cleTroc = (c) => c[0] + (c[1] ? 's' : '');
+  function aDonner(d) {   // ce qu'il a encore, sauf son compagnon s'il n'en a qu'un
+    const m = new Map();
+    for (const c of d.c) if (!drapeau(c, PARTI)) m.set(cleTroc(c), (m.get(cleTroc(c)) || 0) + 1);
+    const co = Array.isArray(d.co) ? (Number(d.co[4]) || d.co[0]) + (d.co[1] ? 's' : '') : '';
+    if (co && m.get(co) === 1) m.delete(co);
+    return [...m.keys()].map((k) => ({ id: parseInt(k, 10), s: k.endsWith('s') ? 1 : 0 }));
+  }
+  const connait = (d, x) => d.c.some((c) => c[0] === x.id && (!x.s || c[1]));
+  const nomTroc = (x) => especes[x.id - 1].nom + (x.s ? ' shiny' : '');
+  // Les échanges possibles pour avoir ce Pokémon : [{ avec, veut, donne: [...] }]
+  function trocsPour(moi, id) {
+    const leg = Boolean(especes[id - 1].leg);
+    const miens = aDonner(moi).filter((x) => Boolean(especes[x.id - 1].leg) === leg);
+    const l = [];
+    for (const d of dresseurs) {
+      if (d === moi) continue;
+      for (const veut of aDonner(d).filter((x) => x.id === id && !connait(moi, x))) {
+        const donne = miens.filter((x) => x.s === veut.s && !connait(d, x)).sort((a, b) => especes[a.id - 1].nom.localeCompare(especes[b.id - 1].nom, 'fr'));
+        if (donne.length) l.push({ avec: d, veut, donne });
+      }
+    }
+    return l.sort((a, b) => a.veut.s - b.veut.s || a.avec.n.localeCompare(b.avec.n, 'fr'));
+  }
+  let trocs = [];
+  function blocEchange() {
+    const bloc = $('#fiche-echange');
+    const moi = etat.dresseur;
+    trocs = etat.echanges && moi ? trocsPour(moi, ficheId) : [];
+    bloc.hidden = !trocs.length;
+    if (!trocs.length) return;
+    $('#troc-avec').replaceChildren(...trocs.map((t, i) => new Option(t.avec.n + (t.veut.s ? ' (shiny)' : ''), i)));
+    choisirTroc();
+  }
+  function choisirTroc() {
+    const t = trocs[Number($('#troc-avec').value) || 0];
+    const avant = $('#troc-donne').value;
+    $('#troc-donne').replaceChildren(...t.donne.map((x) => new Option(nomTroc(x), nomTroc(x))));
+    if (t.donne.some((x) => nomTroc(x) === avant)) $('#troc-donne').value = avant;
+    $('#troc-aide').textContent = 'Copie la commande, à coller dans le chat pendant un live. Ce que tu donnes reste dans ton Pokédex, mais tu ne l’as plus. Un échange par jour.';
   }
 
   // --- Le compagnon (21/12) ------------------------------------------------------------------
@@ -949,18 +999,19 @@
     $('#fiche-cri').hidden = !sonPossible;
     $('#fiche-lien-texte').textContent = 'Lien';
     montrerImage(id, false, Boolean(e));
-    const mien = etat.dresseur && etat.dresseur.c.some((c) => c[0] === id);   // (21/12) seulement un Pokémon qu'il a attrapé
+    const mien = etat.dresseur && etat.dresseur.c.some((c) => c[0] === id && !drapeau(c, PARTI));   // (21/12) seulement un Pokémon qu'il a
     const co = leCompagnon(etat.dresseur);
     const deja = Boolean(co && co.id === id);
     $('#fiche-compagnon').hidden = !etat.compagnons || !(mien || deja);
     $('#fiche-prendre').hidden = deja;
     $('#fiche-compagnon-aide').textContent = deja ? `Compagnon de ${etat.dresseur.n}, niveau ${co.niveau}.` : 'Copie la commande, à coller dans le chat pendant un live.';
+    blocEchange();
     const liste = $('#fiche-captures');
     liste.replaceChildren();
     const rien = $('#fiche-rien');
     if (e) {
       $('#fiche-titre-captures').textContent = `Attrapé ${e.captures.length > 1 ? e.captures.length + ' fois' : 'une fois'}`;
-      e.captures.forEach((c) => {
+      [...e.captures, ...e.recus].forEach((c, i) => {
         const li = document.createElement('li');
         if (etat.dresseur && c.l === etat.dresseur.l) li.className = 'toi';
         const qui = Object.assign(document.createElement('button'), { type: 'button', className: 'qui', textContent: c.n, title: `Voir la carte de ${c.n}` });
@@ -970,6 +1021,8 @@
         if (c.s) li.insertAdjacentHTML('beforeend', ETOILE);
         if (c.j) li.insertAdjacentHTML('beforeend', '<span class="pastille du-jour-p" title="Attrapé le jour où c’était le Pokémon du jour (points ×3)">du jour</span>');
         if (c.p) li.insertAdjacentHTML('beforeend', '<span class="pastille" title="Le tout premier du chat à l’avoir attrapé">1er</span>');
+        if (i >= e.captures.length) li.insertAdjacentHTML('beforeend', '<span class="pastille troc-p" title="Reçu d’un autre dresseur">reçu</span>');
+        if (c.x) li.insertAdjacentHTML('beforeend', '<span class="pastille troc-p" title="Donné dans un échange : il reste dans son Pokédex">échangé</span>');
         li.append(morceau('quand', dateFr(c.d)));
         liste.append(li);
       });
@@ -1217,6 +1270,7 @@
       dresseurs = (Array.isArray(d.dresseurs) ? d.dresseurs : []).filter((x) => x && x.l && Array.isArray(x.c));
       etat.maj = d.maj || null;
       etat.compagnons = d.compagnons === true;
+      etat.echanges = d.echanges === true;
       etat.jour = d.jour && Number(d.jour.id) ? { id: Number(d.jour.id), date: String(d.jour.date || '') } : null;
       etat.pot = Array.isArray(d.pot) && Number(d.pot[1]) > 0 ? [Math.max(0, Number(d.pot[0]) || 0), Number(d.pot[1])] : null;
       etat.biomes = d.biomes && Array.isArray(d.biomes.vus) ? { vus: d.biomes.vus.map(String), dernier: String(d.biomes.dernier || '') } : null;
@@ -1295,6 +1349,16 @@
     url.hash = '';
     url.searchParams.set('p', ficheId);
     copier(url.href, $('#fiche-lien-texte'));
+  });
+  $('#troc-avec').addEventListener('change', choisirTroc);
+  $('#troc-donne').addEventListener('change', () => choisirTroc());
+  $('#troc-copier').addEventListener('click', async () => {   // (21/12 au soir)
+    const t = trocs[Number($('#troc-avec').value) || 0];
+    if (!t) return;
+    const commande = `!echange @${t.avec.l} ${$('#troc-donne').value} contre ${nomTroc(t.veut)}`;
+    let copie = 'Écris';
+    try { await navigator.clipboard.writeText(commande); copie = '<b>Copié !</b> Colle'; } catch (e) { /* pas de presse-papiers */ }
+    $('#troc-aide').innerHTML = `${copie} <code>${echapper(commande)}</code> dans le chat pendant un live. ${echapper(t.avec.n)} aura 2 minutes pour écrire <code>!accepte</code>.`;
   });
   $('#fiche-prendre').addEventListener('click', async () => {   // (21/12)
     const commande = `!compagnon ${especes[ficheId - 1].nom}`;

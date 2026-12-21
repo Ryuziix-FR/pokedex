@@ -555,3 +555,12 @@ button.compagnon .compagnon-nom{ font-size:22px; }
   button.compagnon .compagnon-texte{ padding:10px 12px; }
   button.compagnon .compagnon-nom{ font-size:18px; }
 }
+
+/* ---------- (21/12/2026 au soir) Les échanges ---------- */
+.troc{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.troc label{ min-width:0; display:grid; gap:4px; font-size:13px; font-weight:700; color:var(--doux); }
+.troc select{ width:100%; min-width:0; color:var(--texte); }
+.troc .bouton{ grid-column:1 / -1; justify-self:start; }
+.troc p{ grid-column:1 / -1; margin:0; font-size:13.5px; line-height:1.4; color:var(--doux); overflow-wrap:anywhere; }
+.pastille.troc-p{ background:#2a5a9c; }
+.case .troc{ position:absolute; left:6px; top:24px; display:block; padding:3px 6px; border-radius:99px; font-size:9.5px; font-weight:800; line-height:1; color:#fff; background:#2a5a9c; }

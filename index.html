@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://pokeapi.co" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2026-12-21b">
+  <link rel="stylesheet" href="style.css?v=2026-12-21c">
 </head>
 <body>
   <header class="coque">
@@ -207,6 +207,15 @@
           <p id="fiche-compagnon-aide" aria-live="polite"></p>
         </div>
       </div>
+      <section class="fiche-bloc" id="fiche-echange" aria-labelledby="fiche-titre-echange" hidden>
+        <h3 id="fiche-titre-echange">L’avoir par échange</h3>
+        <div class="troc">
+          <label>Avec<select id="troc-avec"></select></label>
+          <label>Tu donnes<select id="troc-donne"></select></label>
+          <button type="button" class="bouton petit" id="troc-copier"><span>Copier l’échange</span></button>
+          <p id="troc-aide" aria-live="polite"></p>
+        </div>
+      </section>
       <section class="fiche-bloc" aria-labelledby="fiche-titre-ou">
         <h3 id="fiche-titre-ou">Où le trouver</h3>
         <ul class="ou-biomes" id="ou-biomes"></ul>
@@ -239,6 +248,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=2026-12-21b"></script>
+  <script src="app.js?v=2026-12-21c"></script>
 </body>
 </html>
